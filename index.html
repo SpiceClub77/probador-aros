@@ -98,7 +98,7 @@ body:not([data-mode=ai]) .ai{display:none!important}
 </style>
 </head>
 <body>
-<header><div class="logo"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#b8925a" stroke-width="1.4"/><circle cx="13" cy="10" r="6" fill="#111"/></svg></div><h1>Probador de aros</h1><button id="bInstall" class="sm" hidden style="margin-left:auto;background:var(--gold);color:#fff;border-color:var(--gold)">Instalar app</button><small>Eclips · sin sesión de fotos · v20</small></header>
+<header><div class="logo"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#b8925a" stroke-width="1.4"/><circle cx="13" cy="10" r="6" fill="#111"/></svg></div><h1>Probador de aros</h1><button id="bInstall" class="sm" hidden style="margin-left:auto;background:var(--gold);color:#fff;border-color:var(--gold)">Instalar app</button><small>Eclips · sin sesión de fotos · v21</small></header>
 <div class="app">
   <div class="stagewrap">
     <canvas id="stage" aria-label="Foto de la oreja con los aros"></canvas>
@@ -573,13 +573,14 @@ async function saveAro(c){if(!c){hint('La imagen está vacía.');return}const bl
   renderAros();await placeAro(r)}
 /* ---------- exportar ---------- */
 let dl=null;
-async function doExport(type){const c=exportCanvas(),png=type==='png',blob=await toBlob(c,png?'image/png':'image/jpeg',.93),name='eclips-'+new Date().toLocaleDateString('es-CL').replace(/\D/g,'-')+(png?'.png':'.jpg');
+async function doExport(type){const c=exportCanvas(),png=type==='png',blob=await toBlob(c,png?'image/png':'image/jpeg',.93),name='eclips-'+new Date().toLocaleDateString('es-CL').replace(/\D/g,'-')+(png?'.png':'.jpg');if(await androidSave(blob,name))return;
   if(dl){try{await dl.save({filename:name,data:blob});hint('Imagen guardada.');return}catch(e){if(e&&e.code==='declined')return}}
   if(!(window.self!==window.top)){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();hint('Imagen descargada.');return}
   showOut(blob,name,true)}
 let outBlob=null,outName='';
+async function androidSave(blob,name){if(!(window.EclipsAndroid&&EclipsAndroid.saveImage))return false;const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(blob)});EclipsAndroid.saveImage(b64,name,blob.type||'image/jpeg');hint('Imagen guardada en la galería (carpeta Eclips).');return true}
 function showOut(blob,name,manual){outBlob=blob;outName=name;const img=$('#outImg');if(img.src)URL.revokeObjectURL(img.src);img.src=URL.createObjectURL(blob);$('#outMsg').textContent=manual?'Mantén presionada la imagen (o clic derecho) y elige "Guardar imagen".':'Resultado de la IA. Descárgalo o mantén presionada la imagen para guardarla.';$('#bOutSave').hidden=!!manual;$('#mOut').classList.add('open')}
-$('#bPng').onclick=()=>doExport('png');$('#bJpg').onclick=()=>doExport('jpg');$('#bOutSave').onclick=async()=>{if(!outBlob)return;if(dl){try{await dl.save({filename:outName,data:outBlob});return}catch(e){if(e&&e.code==='declined')return}}const a=document.createElement('a');a.href=URL.createObjectURL(outBlob);a.download=outName;document.body.append(a);a.click();a.remove()};
+$('#bPng').onclick=()=>doExport('png');$('#bJpg').onclick=()=>doExport('jpg');$('#bOutSave').onclick=async()=>{if(!outBlob)return;if(await androidSave(outBlob,outName))return;if(dl){try{await dl.save({filename:outName,data:outBlob});return}catch(e){if(e&&e.code==='declined')return}}const a=document.createElement('a');a.href=URL.createObjectURL(outBlob);a.download=outName;document.body.append(a);a.click();a.remove()};
 $('#bOutClose').onclick=()=>$('#mOut').classList.remove('open');
 
 /* ---------- Nano Banana (API de Google) ---------- */
@@ -818,11 +819,11 @@ $('#bAng').onclick=async()=>{const m=$('#angMsg'),b=$('#bAng');if(!S.base)return
     m.textContent='Listo: quedó guardada como "Modelo '+n+'" ('+label+'). Ahora arrastra los números hasta cada perforación y toca "Listo".';hint('Arrastra los puntos numerados hasta cada perforación de esta oreja.')}
   catch(e){m.textContent=e.message||String(e)}finally{b.disabled=false}};
 $('#bAiMarks').onclick=()=>{aiMarks=!aiMarks;renderAI()};
-$('#bAiSave').onclick=async()=>{const b=AI.hist[AI.idx];if(!b)return;const name='eclips-ia-'+new Date().toLocaleDateString('es-CL').replace(/\D/g,'-')+(b.type.includes('png')?'.png':'.jpg');
+$('#bAiSave').onclick=async()=>{const b=AI.hist[AI.idx];if(!b)return;const name='eclips-ia-'+Date.now()+(b.type.includes('png')?'.png':'.jpg');if(await androidSave(b,name))return;
   if(dl){try{await dl.save({filename:name,data:b});return}catch(e){if(e&&e.code==='declined')return}}
   if(window.self!==window.top){showOut(b,name,true);return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();a.remove();hint('Imagen descargada.')};
 /* ---------- app instalable ---------- */
-let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#bInstall').hidden=false});
+let instEv=null;addEventListener('beforeinstallprompt',e=>{if(window.EclipsAndroid)return;e.preventDefault();instEv=e;$('#bInstall').hidden=false});
 $('#bInstall').onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice.catch(()=>{});instEv=null;$('#bInstall').hidden=true};
 addEventListener('appinstalled',()=>{$('#bInstall').hidden=true;hint('App instalada. Búscala en tu pantalla de inicio.')});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1')&&window.self===window.top)navigator.serviceWorker.register('sw.js').catch(()=>{});
