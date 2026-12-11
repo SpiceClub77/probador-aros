@@ -92,7 +92,7 @@ body:not([data-mode=ai]) .ai{display:none!important}
 </style>
 </head>
 <body>
-<header><div class="logo"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#b8925a" stroke-width="1.4"/><circle cx="13" cy="10" r="6" fill="#111"/></svg></div><h1>Probador de aros</h1><small>Eclips · sin sesión de fotos · v13</small></header>
+<header><div class="logo"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#b8925a" stroke-width="1.4"/><circle cx="13" cy="10" r="6" fill="#111"/></svg></div><h1>Probador de aros</h1><small>Eclips · sin sesión de fotos · v14</small></header>
 <div class="app">
   <div class="stagewrap">
     <canvas id="stage" aria-label="Foto de la oreja con los aros"></canvas>
@@ -675,7 +675,7 @@ async function freePrepare(){const cur=AI.hist[AI.idx],s=S.slots.find(x=>x.id===
   const bc=mk(W,H),bx=bc.getContext('2d',{willReadFrequently:true}),fr=aiFrame();bx.drawImage(S.base,fr.x,fr.y,fr.w,fr.h,0,0,W,H);
   const[fx0,fy0]=fxy(s),cx=fx0*W,cy=fy0*H,rad=aiSize(s)*W*.7+W*.015,z=zone(s),t=AI.types[s.id]||'auto';
   const down=(z==='lobe'&&t!=='stud')||t==='dangle'?2.6:1.4;
-  let x0=Math.max(0,Math.floor(cx-rad*1.35)),x1=Math.min(W,Math.ceil(cx+rad*1.35)),y0=Math.max(0,Math.floor(cy-rad*1.35)),y1=Math.min(H,Math.ceil(cy+rad*down));
+  let x0=Math.max(0,Math.floor(cx-rad*1.9)),x1=Math.min(W,Math.ceil(cx+rad*1.9)),y0=Math.max(0,Math.floor(cy-rad*1.9)),y1=Math.min(H,Math.ceil(cy+rad*(down+.6)));
   const m=Math.round(rad*.5),X0=Math.max(0,x0-m),X1=Math.min(W,x1+m),Y0=Math.max(0,y0-m),Y1=Math.min(H,y1+m),bw=X1-X0,bh=Y1-Y0;
   const S2=Math.round(W*.025);const Rd=rx.getImageData(X0,Y0,bw,bh).data;
   const BX0=Math.max(0,X0-S2),BY0=Math.max(0,Y0-S2),Bw=Math.min(W,X1+S2)-BX0,Bh=Math.min(H,Y1+S2)-BY0,Bd=bx.getImageData(BX0,BY0,Bw,Bh).data;
@@ -691,25 +691,49 @@ async function freePrepare(){const cur=AI.hist[AI.idx],s=S.slots.find(x=>x.id===
   const mr=[0,0,0],mb=[0,0,0],vr=[0,0,0],vb=[0,0,0];let n=0;for(let y=0;y<bh;y+=2)for(let x=0;x<bw;x+=2){if(!ring(x,y))continue;n++;const i=(y*bw+x)*4,k=(y*bw+x)*3;for(let c=0;c<3;c++){mr[c]+=Rd[i+c];mb[c]+=Bs[k+c];vr[c]+=Rd[i+c]**2;vb[c]+=Bs[k+c]**2}}
   const ga=[0,0,0],gb=[0,0,0];for(let c=0;c<3;c++){mr[c]/=n;mb[c]/=n;const sr=Math.sqrt(Math.max(1,vr[c]/n-mr[c]**2)),sb=Math.sqrt(Math.max(1,vb[c]/n-mb[c]**2));ga[c]=clamp(sr/sb,.6,1.6);gb[c]=mr[c]-ga[c]*mb[c]}
   for(let k=0;k<Bs.length;k+=3)for(let c=0;c<3;c++)Bs[k+c]=clamp(Bs[k+c]*ga[c]+gb[c],0,255);
-  // máscara del aro = donde el resultado difiere de la oreja original, dentro de la zona
-  let mask=new Float32Array(bw*bh);for(let y=y0-Y0;y<y1-Y0;y++)for(let x=x0-X0;x<x1-X0;x++){const i=(y*bw+x)*4,k=(y*bw+x)*3;const d=Math.max(Math.abs(Rd[i]-Bs[k]),Math.abs(Rd[i+1]-Bs[k+1]),Math.abs(Rd[i+2]-Bs[k+2]));mask[y*bw+x]=clamp((d-14)/18,0,1)}
+  // diferencia entre el resultado y la oreja original
+  const D=new Float32Array(bw*bh);for(let p=0;p<bw*bh;p++){const i=p*4,k=p*3;D[p]=Math.max(Math.abs(Rd[i]-Bs[k]),Math.abs(Rd[i+1]-Bs[k+1]),Math.abs(Rd[i+2]-Bs[k+2]))}
   const blur=(a,r)=>{const o=new Float32Array(a.length),tmp=new Float32Array(a.length);for(let y=0;y<bh;y++){let acc=0;for(let x=-r;x<bw+r;x++){if(x+r<bw)acc+=a[y*bw+Math.min(bw-1,x+r)];if(x-r-1>=0)acc-=a[y*bw+x-r-1];if(x>=0&&x<bw)tmp[y*bw+x]=acc/(2*r+1)}}
     for(let x=0;x<bw;x++){let acc=0;for(let y=-r;y<bh+r;y++){if(y+r<bh)acc+=tmp[Math.min(bh-1,y+r)*bw+x];if(y-r-1>=0)acc-=tmp[(y-r-1)*bw+x];if(y>=0&&y<bh)o[y*bw+x]=acc/(2*r+1)}}return o};
-  // quitar puntitos sueltos y cerrar huecos
-  let a=blur(mask,2);for(let i=0;i<a.length;i++)a[i]=a[i]>.3?1:0;a=blur(a,3);for(let i=0;i<a.length;i++)a[i]=a[i]>.12?1:0;
-  // quedarse con las manchas grandes
-  const lab=new Int32Array(a.length),sizes=[0];let L=0;for(let i=0;i<a.length;i++){if(!a[i]||lab[i])continue;L++;let q=[i],c=0;lab[i]=L;while(q.length){const p=q.pop();c++;const x=p%bw,y=(p/bw)|0;for(const[nx,ny]of[[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){if(nx<0||ny<0||nx>=bw||ny>=bh)continue;const np=ny*bw+nx;if(a[np]&&!lab[np]){lab[np]=L;q.push(np)}}}sizes.push(c)}
-  const near=new Float32Array(L+1).fill(1e9),acx=cx-X0,acy=cy-Y0;for(let i=0;i<a.length;i++){if(!a[i])continue;const x=i%bw,y=(i/bw)|0,dy=y-acy,dd=Math.hypot(x-acx,dy>0?dy/(down*.8):dy);if(dd<near[lab[i]])near[lab[i]]=dd}
-  const big=Math.max(...sizes),minA=Math.max(30,big*.04);for(let i=0;i<a.length;i++)if(a[i]&&(sizes[lab[i]]<minA||near[lab[i]]>rad*.75))a[i]=0;
+  const label=(a)=>{const lab=new Int32Array(a.length),info=[null];let L=0;for(let i=0;i<a.length;i++){if(!a[i]||lab[i])continue;L++;const q=[i];lab[i]=L;let c=0,minx=1e9,maxx=-1,miny=1e9,maxy=-1,sx=0,sy=0;
+      while(q.length){const p=q.pop();c++;const x=p%bw,y=(p/bw)|0;sx+=x;sy+=y;if(x<minx)minx=x;if(x>maxx)maxx=x;if(y<miny)miny=y;if(y>maxy)maxy=y;for(const np of[x+1<bw?p+1:-1,x>0?p-1:-1,y+1<bh?p+bw:-1,y>0?p-bw:-1]){if(np>=0&&a[np]&&!lab[np]){lab[np]=L;q.push(np)}}}
+      info.push({c,minx,maxx,miny,maxy,cx:sx/c,cy:sy/c})}return{lab,info}};
+  const inner=(x,y)=>x>=x0-X0&&x<x1-X0&&y>=y0-Y0&&y<y1-Y0;
+  // semillas fuertes (con un poco de suavizado para no tomar ruido)
+  const Ds=blur(D,1);const strong=new Uint8Array(bw*bh);for(let p=0;p<bw*bh;p++){const x=p%bw,y=(p/bw)|0;strong[p]=inner(x,y)&&Ds[p]>30?1:0}
+  const S1=label(strong),acx=cx-X0,acy=cy-Y0;let seed=0,bestS=-1;
+  for(let l=1;l<S1.info.length;l++){const f=S1.info[l];if(f.c<25)continue;const d=Math.hypot(f.cx-acx,f.cy-acy);if(d>rad*1.3)continue;const sc=f.c/(1+d/(rad*.4));if(sc>bestS){bestS=sc;seed=l}}
+  if(!seed)return null;
+  const sf=S1.info[seed],pad=Math.max(sf.maxx-sf.minx,sf.maxy-sf.miny)*.35+4;
+  const keep=new Uint8Array(S1.info.length);for(let l=1;l<S1.info.length;l++){const f=S1.info[l];if(l===seed||(f.c>=12&&f.cx>sf.minx-pad&&f.cx<sf.maxx+pad&&f.cy>sf.miny-pad&&f.cy<sf.maxy+pad*2))keep[l]=1}
+  // crecer hacia píxeles con diferencia débil que estén conectados (tallos, cadenas finas)
+  let a=new Uint8Array(bw*bh);const q=[];for(let p=0;p<bw*bh;p++)if(S1.lab[p]&&keep[S1.lab[p]]){a[p]=1;q.push(p)}
+  const gx0=sf.minx-pad*1.5,gx1=sf.maxx+pad*1.5,gy0=sf.miny-pad*1.5,gy1=sf.maxy+pad*3;
+  while(q.length){const p=q.pop(),x=p%bw,y=(p/bw)|0;for(const np of[x+1<bw?p+1:-1,x>0?p-1:-1,y+1<bh?p+bw:-1,y>0?p-bw:-1]){if(np<0||a[np])continue;const nx=np%bw,ny=(np/bw)|0;if(nx<gx0||nx>gx1||ny<gy0||ny>gy1)continue;if(D[np]>13){a[np]=1;q.push(np)}}}
+  // cerrar y rellenar huecos interiores
+  let c1=blur(a,2);for(let i=0;i<a.length;i++)a[i]=c1[i]>.2?1:0;c1=blur(a,2);for(let i=0;i<a.length;i++)a[i]=c1[i]>.8?1:0;
+  const out=new Uint8Array(bw*bh),fq=[];for(let x=0;x<bw;x++){for(const y of[0,bh-1]){const p=y*bw+x;if(!a[p]&&!out[p]){out[p]=1;fq.push(p)}}}for(let y=0;y<bh;y++){for(const x of[0,bw-1]){const p=y*bw+x;if(!a[p]&&!out[p]){out[p]=1;fq.push(p)}}}
+  while(fq.length){const p=fq.pop(),x=p%bw,y=(p/bw)|0;for(const np of[x+1<bw?p+1:-1,x>0?p-1:-1,y+1<bh?p+bw:-1,y>0?p-bw:-1]){if(np>=0&&!a[np]&&!out[np]){out[np]=1;fq.push(np)}}}
+  for(let p=0;p<a.length;p++)if(!out[p])a[p]=1;
   const area=a.reduce((x,y)=>x+y,0);if(area<20)return null;
-  const soft=blur(a,2);
-  // capa del aro (con su sombra) y foto limpia
+  // capa del aro: máscara un poco más grande y con borde suave (incluye su sombra cercana)
+  const dil=blur(a,2);const lay=new Float32Array(a.length);for(let i=0;i<a.length;i++)lay[i]=dil[i]>.05?1:0;const soft=blur(lay,1);
+  // hueco a rellenar: más grande todavía, para borrar sombras y bordes
+  const hole0=blur(a,Math.max(4,Math.round(rad*.12)));const hole=new Float32Array(a.length);for(let i=0;i<a.length;i++)hole[i]=hole0[i]>.02?1:0;const holeS=blur(hole,3);
+  // relleno: colores de la piel de alrededor del resultado (pull-push) + textura fina de la foto original
+  const fill=new Float32Array(bw*bh*3);{const lv=[{w:bw,h:bh,c:new Float32Array(bw*bh*3),m:new Float32Array(bw*bh)}];for(let p=0;p<bw*bh;p++){const wg=hole[p]?0:1;lv[0].m[p]=wg;for(let c=0;c<3;c++)lv[0].c[p*3+c]=Rd[p*4+c]}
+    while(lv[lv.length-1].w>1||lv[lv.length-1].h>1){const A=lv[lv.length-1],w2=Math.ceil(A.w/2),h2=Math.ceil(A.h/2),sv=new Float32Array(w2*h2*3),sm=new Float32Array(w2*h2);
+      for(let y=0;y<A.h;y++)for(let x=0;x<A.w;x++){const p=y*A.w+x,q2=(y>>1)*w2+(x>>1),wg=A.m[p];sm[q2]+=wg;for(let c=0;c<3;c++)sv[q2*3+c]+=A.c[p*3+c]*wg}
+      const N={w:w2,h:h2,c:new Float32Array(w2*h2*3),m:new Float32Array(w2*h2)};for(let q2=0;q2<w2*h2;q2++){N.m[q2]=Math.min(1,sm[q2]);if(sm[q2]>0)for(let c=0;c<3;c++)N.c[q2*3+c]=sv[q2*3+c]/sm[q2]}lv.push(N);if(lv.length>16)break}
+    for(let L2=lv.length-1;L2>0;L2--){const C=lv[L2],F=lv[L2-1];for(let y=0;y<F.h;y++)for(let x=0;x<F.w;x++){const p=y*F.w+x,q2=(y>>1)*C.w+(x>>1),wg=F.m[p];if(wg>=1)continue;for(let c=0;c<3;c++)F.c[p*3+c]=F.c[p*3+c]*wg+C.c[q2*3+c]*(1-wg);F.m[p]=1}}
+    fill.set(lv[0].c)}
+  const Bl=new Float32Array(bw*bh*3);for(let c=0;c<3;c++){const ch=new Float32Array(bw*bh);for(let p=0;p<bw*bh;p++)ch[p]=Bs[p*3+c];const bl=blur(ch,3);for(let p=0;p<bw*bh;p++)Bl[p*3+c]=Bs[p*3+c]-bl[p]}
   const ear=mk(bw,bh),ex=ear.getContext('2d'),eI=ex.createImageData(bw,bh);const clean=mk(bw,bh),cx2=clean.getContext('2d'),cI=cx2.createImageData(bw,bh);
-  const holeA=blur(a.map((v,i)=>v),4);
   for(let p=0;p<bw*bh;p++){const i=p*4,k=p*3;eI.data[i]=Rd[i];eI.data[i+1]=Rd[i+1];eI.data[i+2]=Rd[i+2];eI.data[i+3]=Math.round(soft[p]*255);
-    const h=Math.min(1,holeA[p]*1.6);for(let c=0;c<3;c++)cI.data[i+c]=Math.round(Rd[i+c]*(1-h)+Bs[k+c]*h);cI.data[i+3]=255}
+    const h=holeS[p];for(let c=0;c<3;c++)cI.data[i+c]=Math.round(clamp(Rd[i+c]*(1-h)+(fill[k+c]+Bl[k+c]*.8)*h,0,255));cI.data[i+3]=255}
   ex.putImageData(eI,0,0);cx2.putImageData(cI,0,0);
-  FREE.cache={k:ck,blob:cur,R,rc,ear,clean,X0,Y0,bw,bh,ax:cx,ay:cy,W,H,area,box:bw*bh};return FREE.cache}
+  const sh=sf.maxy-sf.miny,swd=sf.maxx-sf.minx,tall=sh>swd*1.4;const anx=X0+(sf.minx+sf.maxx)/2,any=Y0+(tall?sf.miny+sh*.12:(sf.miny+sf.maxy)/2);
+  FREE.cache={k:ck,blob:cur,R,rc,ear,clean,X0,Y0,bw,bh,ax:anx,ay:any,W,H,area,box:bw*bh};return FREE.cache}
 async function freeRender(){if(FREE.busy)return;FREE.busy=true;try{const c=await freePrepare();if(!c){aiSet('No pude separar ese aro de la foto. Prueba con otro, o usa los botones con IA.',true);return null}
   const out=mk(c.W,c.H),o=out.getContext('2d');o.drawImage(c.rc,0,0);o.drawImage(c.clean,c.X0,c.Y0);
   const u=c.W/100;o.save();o.translate(c.ax+FREE.dx*u,c.ay+FREE.dy*u);o.scale(FREE.scale,FREE.scale);o.translate(-c.ax,-c.ay);o.imageSmoothingQuality='high';o.drawImage(c.ear,c.X0,c.Y0);o.restore();
@@ -730,7 +754,7 @@ function renderAI(){if(!$('#aiRows'))return;document.body.dataset.mode=S.mode;$(
     r.innerHTML=`<span class="d">${i+1}</span><span class="nm"><span></span></span>`;r.querySelector('.nm span').textContent=s.name;
     const sel=document.createElement('select');sel.className='tp';sel.setAttribute('aria-label','Tipo de aro en la posición '+(i+1));TYPES.forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;sel.append(o)});sel.value=AI.types[s.id]||'auto';sel.onchange=()=>{AI.types[s.id]=sel.value;DB.set('aitype',AI.types)};r.querySelector('.nm').append(sel);
     if(ph){const lb=document.createElement('label');lb.className='szl';lb.textContent='Tamaño';const rg=document.createElement('input');rg.type='range';rg.min='0.02';rg.max='0.3';rg.step='0.005';rg.value=aiSize(s);rg.setAttribute('aria-label','Tamaño del aro '+(i+1));
-      rg.oninput=()=>{AI.sizes[s.id]=+rg.value;aiMarks=true;renderAIView();$('#bAiMarks')&&$('#bAiMarks').classList.add('on')};rg.onchange=()=>DB.set('aisize',AI.sizes);lb.append(rg);r.querySelector('.nm').append(lb)}
+      rg.oninput=()=>{AI.sizes[s.id]=+rg.value;aiMarks=true;renderAIView();$('#bAiMarks')&&$('#bAiMarks').classList.add('on')};rg.onchange=()=>{DB.set('aisize',AI.sizes);if(AI.hist.length){clearTimeout(AI.mt);AI.mt=setTimeout(()=>{aiMarks=false;aiViewKey=null;renderAI();aiSet('Ese tamaño se usará la próxima vez que generes. Para cambiar un aro en la foto ya hecha, usa "Ajuste gratis" (abajo).')},1800)}};lb.append(rg);r.querySelector('.nm').append(lb)}
     let th;if(ph){th=document.createElement('img');th.className='th';th.alt='';th.src=ph.url||(ph.url=URL.createObjectURL(ph))}else{th=document.createElement('span');th.className='th none';th.textContent='sin foto'}r.append(th);
     const bx=document.createElement('div');bx.className='row';bx.style.gap='4px';
     const up=document.createElement('button');up.className='sm';up.textContent=ph?'Cambiar':'Subir foto';up.onclick=()=>{AI.pick=s.id;$('#fAi').click()};bx.append(up);
