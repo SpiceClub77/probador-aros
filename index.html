@@ -79,6 +79,7 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px
 .airow .th.none{display:grid;place-items:center;font-size:11px;color:var(--mute)}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
 .g3 button{padding:6px 4px;font-size:14px}
+.mths{display:flex;gap:8px;margin-top:8px;overflow-x:auto;padding:2px}.mth{padding:0;width:68px;height:86px;min-height:0;border-radius:10px;overflow:hidden;flex:none;border:2px solid var(--line)}.mth img{width:100%;height:100%;object-fit:cover;display:block}.mth.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 .hist{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
 .hist img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:2px solid transparent;cursor:pointer;flex:none}
 .hist img.on{border-color:var(--gold)}
@@ -92,7 +93,7 @@ body:not([data-mode=ai]) .ai{display:none!important}
 </style>
 </head>
 <body>
-<header><div class="logo"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#b8925a" stroke-width="1.4"/><circle cx="13" cy="10" r="6" fill="#111"/></svg></div><h1>Probador de aros</h1><small>Eclips · sin sesión de fotos · v18</small></header>
+<header><div class="logo"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#b8925a" stroke-width="1.4"/><circle cx="13" cy="10" r="6" fill="#111"/></svg></div><h1>Probador de aros</h1><small>Eclips · sin sesión de fotos · v19</small></header>
 <div class="app">
   <div class="stagewrap">
     <canvas id="stage" aria-label="Foto de la oreja con los aros"></canvas>
@@ -103,6 +104,7 @@ body:not([data-mode=ai]) .ai{display:none!important}
     <section>
       <h2><span class="n">1</span>Modelo</h2>
       <div class="row" id="models"></div>
+      <div class="mths" id="modelThumbs" hidden></div>
       <input type="file" id="fModel" accept="image/*" hidden>
       <details id="angBox" style="margin-top:10px"><summary style="cursor:pointer;font-size:15px;color:var(--gold2)">+ Crear otra modelo con IA</summary>
         <p class="note" style="margin:4px 0 6px">Crea la oreja de una persona distinta, sin aros, con el mismo encuadre de la foto elegida arriba. Queda guardada como un modelo más para usarla siempre. Cuesta una foto (≈ US$0,05).</p>
@@ -255,7 +257,14 @@ body:not([data-mode=ai]) .ai{display:none!important}
 const $=s=>document.querySelector(s);
 const DEF={
   w:[{id:'p1',name:'Hélix',x:.42,y:.32,s:.045},{id:'p2',name:'Ear cuff',x:.355,y:.56,s:.17},{id:'p3',name:'Lóbulo alto',x:.44,y:.652,s:.04},{id:'p4',name:'Lóbulo medio',x:.52,y:.682,s:.065},{id:'p5',name:'Lóbulo principal',x:.595,y:.705,s:.13}],
-  m:[{id:'p1',name:'Hélix',x:.40,y:.30,s:.045},{id:'p2',name:'Ear cuff',x:.365,y:.54,s:.17},{id:'p3',name:'Lóbulo alto',x:.455,y:.61,s:.04},{id:'p4',name:'Lóbulo medio',x:.53,y:.64,s:.065},{id:'p5',name:'Lóbulo principal',x:.60,y:.672,s:.13}]};
+  m:[{id:'p1',name:'Hélix',x:.40,y:.30,s:.045},{id:'p2',name:'Ear cuff',x:.365,y:.54,s:.17},{id:'p3',name:'Lóbulo alto',x:.455,y:.61,s:.04},{id:'p4',name:'Lóbulo medio',x:.53,y:.64,s:.065},{id:'p5',name:'Lóbulo principal',x:.60,y:.672,s:.13}],
+  m2:[{id:'p1',name:'Hélix',x:0.63,y:0.36,s:0.045},{id:'p2',name:'Ear cuff',x:0.715,y:0.5,s:0.17},{id:'p3',name:'Lóbulo alto',x:0.55,y:0.645,s:0.04},{id:'p4',name:'Lóbulo medio',x:0.5,y:0.665,s:0.065},{id:'p5',name:'Lóbulo principal',x:0.45,y:0.675,s:0.13}],
+  m3:[{id:'p1',name:'Hélix',x:0.62,y:0.36,s:0.045},{id:'p2',name:'Ear cuff',x:0.705,y:0.49,s:0.17},{id:'p3',name:'Lóbulo alto',x:0.555,y:0.63,s:0.04},{id:'p4',name:'Lóbulo medio',x:0.51,y:0.65,s:0.065},{id:'p5',name:'Lóbulo principal',x:0.46,y:0.66,s:0.13}],
+  m4:[{id:'p1',name:'Hélix',x:0.63,y:0.36,s:0.045},{id:'p2',name:'Ear cuff',x:0.715,y:0.5,s:0.17},{id:'p3',name:'Lóbulo alto',x:0.55,y:0.645,s:0.04},{id:'p4',name:'Lóbulo medio',x:0.5,y:0.665,s:0.065},{id:'p5',name:'Lóbulo principal',x:0.45,y:0.675,s:0.13}],
+  w2:[{id:'p1',name:'Hélix',x:0.64,y:0.3,s:0.045},{id:'p2',name:'Ear cuff',x:0.78,y:0.52,s:0.17},{id:'p3',name:'Lóbulo alto',x:0.57,y:0.72,s:0.04},{id:'p4',name:'Lóbulo medio',x:0.5,y:0.75,s:0.065},{id:'p5',name:'Lóbulo principal',x:0.42,y:0.77,s:0.13}],
+  w3:[{id:'p1',name:'Hélix',x:0.38,y:0.17,s:0.045},{id:'p2',name:'Ear cuff',x:0.29,y:0.36,s:0.17},{id:'p3',name:'Lóbulo alto',x:0.445,y:0.49,s:0.04},{id:'p4',name:'Lóbulo medio',x:0.5,y:0.515,s:0.065},{id:'p5',name:'Lóbulo principal',x:0.555,y:0.53,s:0.13}],
+  w4:[{id:'p1',name:'Hélix',x:0.38,y:0.33,s:0.045},{id:'p2',name:'Ear cuff',x:0.27,y:0.52,s:0.17},{id:'p3',name:'Lóbulo alto',x:0.47,y:0.66,s:0.04},{id:'p4',name:'Lóbulo medio',x:0.53,y:0.69,s:0.065},{id:'p5',name:'Lóbulo principal',x:0.59,y:0.7,s:0.13}]};
+const BUILT={w:['w','w2','w3','w4'],m:['m','m2','m3','m4']};const isBuilt=id=>BUILT.w.includes(id)||BUILT.m.includes(id);
 /* ---------- almacenamiento ---------- */
 const DB=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('eclips-probador',1);r.onupgradeneeded=()=>{r.result.createObjectStore('aros',{keyPath:'id'});r.result.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
   const tx=async(st,mode,fn)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction(st,mode);const r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})};
@@ -330,8 +339,11 @@ function exportCanvas(){const b=S.base,c=mk(b.width,b.height),x=c.getContext('2d
 function renderModels(){const el=$('#models');el.innerHTML='';
   const add=(id,label,del)=>{const b=document.createElement('button');b.textContent=label;b.className=S.model===id?'on':'';b.onclick=()=>setModel(id);el.append(b);
     if(del){const x=document.createElement('button');x.className='sm';x.textContent='×';x.title='Quitar esta foto';x.setAttribute('aria-label','Quitar foto '+label);x.onclick=()=>delModel(id);el.append(x)}};
-  add('w','Mujer');add('m','Hombre');S.models.forEach((m,i)=>add(m.id,m.name||('Mi foto '+(i+1)),true));
-  const u=document.createElement('button');u.textContent='+ Subir foto de oreja';u.onclick=()=>$('#fModel').click();el.append(u)}
+  const g=BUILT.m.includes(S.model)?'m':BUILT.w.includes(S.model)?'w':null;
+  const gb=(k,label)=>{const b=document.createElement('button');b.textContent=label;b.className=g===k?'on':'';b.onclick=async()=>{const last=await DB.get('last:'+k);setModel(BUILT[k].includes(last)?last:BUILT[k][0])};el.append(b)};
+  gb('w','Mujer');gb('m','Hombre');S.models.forEach((m,i)=>add(m.id,m.name||('Mi foto '+(i+1)),true));
+  const u=document.createElement('button');u.textContent='+ Subir foto de oreja';u.onclick=()=>$('#fModel').click();el.append(u);
+  const th=$('#modelThumbs');th.innerHTML='';th.hidden=!g;if(g){BUILT[g].forEach((id,i)=>{const b=document.createElement('button');b.className='mth'+(S.model===id?' on':'');b.setAttribute('aria-label',(g==='w'?'Mujer ':'Hombre ')+(i+1));const im=document.createElement('img');im.src=id+'.jpg';im.alt='';im.loading='lazy';b.append(im);b.onclick=()=>setModel(id);th.append(b)});DB.set('last:'+g,S.model)}}
 function renderSlots(){const el=$('#slots');el.innerHTML='';
   S.slots.forEach((s,i)=>{const b=document.createElement(S.editPos?'div':'button');b.className='btn slot'+(S.sel===s.id?' on':'')+(S.items[s.id]?' has':'');
     const d=document.createElement('span');d.className='d';d.textContent=i+1;b.append(d);
@@ -356,7 +368,7 @@ function fmt(i){const o=i.nextElementSibling;if(!o)return;const k=i.dataset.k,v=
 function refresh(){renderSlots();renderAros();renderAdj();render();renderAI()}
 /* ---------- modelo ---------- */
 async function setModel(id){S.model=id;S.sel=null;S.brush=false;S.editPos=false;syncEditBtn();
-  let src;if(id==='w'||id==='m')src=id+'.jpg';else{const m=S.models.find(x=>x.id===id);if(!m)return setModel('w');src=URL.createObjectURL(m.blob)}
+  let src;if(isBuilt(id))src=id+'.jpg';else{const m=S.models.find(x=>x.id===id);if(!m)return setModel('w');src=URL.createObjectURL(m.blob)}
   try{S.base=await loadImg(src)}catch(e){hint('No se pudo cargar la foto.');return}
   const pos=await DB.get('pos:'+id);S.slots=pos&&pos.length?pos:JSON.parse(JSON.stringify(DEF[id]||DEF.w));
   await loadState();DB.set('model',id);aiMarks=true;await aiLoad();renderModels();refresh();if(S.mode!=='ai')hint('Elige una posición y luego un aro.');else{aiViewKey=null;renderAIView()}}
