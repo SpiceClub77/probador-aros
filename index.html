@@ -92,7 +92,7 @@ body:not([data-mode=ai]) .ai{display:none!important}
 </style>
 </head>
 <body>
-<header><div class="logo"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#b8925a" stroke-width="1.4"/><circle cx="13" cy="10" r="6" fill="#111"/></svg></div><h1>Probador de aros</h1><small>Eclips · sin sesión de fotos · v14</small></header>
+<header><div class="logo"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#b8925a" stroke-width="1.4"/><circle cx="13" cy="10" r="6" fill="#111"/></svg></div><h1>Probador de aros</h1><small>Eclips · sin sesión de fotos · v15</small></header>
 <div class="app">
   <div class="stagewrap">
     <canvas id="stage" aria-label="Foto de la oreja con los aros"></canvas>
@@ -104,6 +104,18 @@ body:not([data-mode=ai]) .ai{display:none!important}
       <h2><span class="n">1</span>Modelo</h2>
       <div class="row" id="models"></div>
       <input type="file" id="fModel" accept="image/*" hidden>
+      <details id="angBox" style="margin-top:10px"><summary style="cursor:pointer;font-size:15px;color:var(--gold2)">+ Crear otra modelo con IA</summary>
+        <p class="note" style="margin:4px 0 6px">Crea la oreja de una persona distinta, sin aros, con el mismo encuadre de la foto elegida arriba. Queda guardada como un modelo más para usarla siempre. Cuesta una foto (≈ US$0,05).</p>
+        <div class="g3" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <select id="angSex" aria-label="Mujer u hombre"><option value="woman">Mujer</option><option value="man">Hombre</option></select>
+          <select id="angSkin" aria-label="Tono de piel"><option value="fair">Piel clara</option><option value="light olive">Piel trigueña</option><option value="tan brown">Piel morena</option><option value="deep dark brown">Piel oscura</option></select>
+          <select id="angHair" aria-label="Color de pelo"><option value="dark brown">Pelo castaño</option><option value="black">Pelo negro</option><option value="blonde">Pelo rubio</option><option value="copper red">Pelo colorín</option><option value="light brown with highlights">Pelo con mechas</option><option value="grey">Pelo canoso</option></select>
+          <select id="angStyle" aria-label="Peinado"><option value="long and loose, falling behind the ear">Pelo largo suelto</option><option value="pulled back and tied up">Pelo tomado</option><option value="short">Pelo corto</option><option value="wavy, tucked behind the ear">Pelo ondulado</option></select>
+        </div>
+        <input id="angTxt" class="txt" style="margin-top:6px" placeholder="Algo más (opcional), ej: con pecas">
+        <div class="row" style="margin-top:8px"><button class="pri" id="bAng">Crear modelo</button></div>
+        <p class="note" id="angMsg" style="font-size:14px"></p>
+      </details>
       <p class="note" style="margin-top:12px">Forma de trabajar:</p>
       <div class="row" style="margin-top:4px"><button id="mAI">Con IA (recomendado)</button><button id="mMan">Manual</button></div>
     </section>
@@ -131,13 +143,7 @@ body:not([data-mode=ai]) .ai{display:none!important}
       <h2><span class="n">4</span>Ajustar el resultado</h2>
       <p class="note" style="margin:0 0 6px">¿Qué aro quieres cambiar?</p>
       <div class="row" id="aiTargets"></div>
-      <div style="margin:10px 0 6px;padding:10px;border:1px solid var(--gold);border-radius:10px;background:var(--bg)">
-        <p style="margin:0 0 4px;font-weight:600">Ajuste gratis</p>
-        <p class="note" style="margin:0 0 6px">Elige un aro arriba y cámbiale el tamaño o muévelo. No usa la IA y no cobra. Funciona mejor con cambios chicos.</p>
-        <label class="s">Tamaño<input type="range" id="fScale" min="0.6" max="1.6" step="0.02" value="1"><output id="fScaleO">100%</output></label>
-        <div class="g3"><button data-f="l">← Izquierda</button><button data-f="u">↑ Subir</button><button data-f="r">Derecha →</button><button id="bFreeReset">Deshacer ajuste</button><button data-f="d">↓ Bajar</button><button class="pri" id="bFreeSave" disabled>Guardar</button></div>
-      </div>
-      <p class="note" style="margin:6px 0 0">Cambios con IA (cada uno cobra una foto):</p>
+      <p class="note" style="margin:6px 0 0">Cada botón le pide el cambio a la IA y cobra una foto.</p>
       <div class="g3">
         <button data-a="big">Más grande</button><button data-a="up">Subir</button><button data-a="small">Más chico</button>
         <button data-a="left">Izquierda</button><button data-a="down">Bajar</button><button data-a="right">Derecha</button>
@@ -324,7 +330,7 @@ function exportCanvas(){const b=S.base,c=mk(b.width,b.height),x=c.getContext('2d
 function renderModels(){const el=$('#models');el.innerHTML='';
   const add=(id,label,del)=>{const b=document.createElement('button');b.textContent=label;b.className=S.model===id?'on':'';b.onclick=()=>setModel(id);el.append(b);
     if(del){const x=document.createElement('button');x.className='sm';x.textContent='×';x.title='Quitar esta foto';x.setAttribute('aria-label','Quitar foto '+label);x.onclick=()=>delModel(id);el.append(x)}};
-  add('w','Mujer');add('m','Hombre');S.models.forEach((m,i)=>add(m.id,'Mi foto '+(i+1),true));
+  add('w','Mujer');add('m','Hombre');S.models.forEach((m,i)=>add(m.id,m.name||('Mi foto '+(i+1)),true));
   const u=document.createElement('button');u.textContent='+ Subir foto de oreja';u.onclick=()=>$('#fModel').click();el.append(u)}
 function renderSlots(){const el=$('#slots');el.innerHTML='';
   S.slots.forEach((s,i)=>{const b=document.createElement(S.editPos?'div':'button');b.className='btn slot'+(S.sel===s.id?' on':'')+(S.items[s.id]?' has':'');
@@ -669,7 +675,7 @@ async function aiEdit(act,free){if(AI.busy)return;const cur=AI.hist[AI.idx];if(!
   catch(e){aiSet(e.message||String(e),true)}finally{aiBusy(false)}}
 /* ---------- Ajuste gratis (local, sin IA) ---------- */
 var FREE={scale:1,dx:0,dy:0,src:null,cache:null,busy:false};
-function freeReset(){FREE.scale=1;FREE.dx=0;FREE.dy=0;FREE.cache=null;const r=$('#fScale');if(r){r.value=1;$('#fScaleO').textContent='100%'}$('#bFreeSave').disabled=true}
+function freeReset(){FREE.scale=1;FREE.dx=0;FREE.dy=0;FREE.cache=null}
 async function freePrepare(){const cur=AI.hist[AI.idx],s=S.slots.find(x=>x.id===AI.target);if(!cur||!s)return null;const ck=AI.idx+':'+s.id;if(FREE.cache&&FREE.cache.k===ck&&FREE.cache.blob===cur)return FREE.cache;
   const R=await blobImg(cur),W=R.width,H=R.height,rc=mk(W,H),rx=rc.getContext('2d',{willReadFrequently:true});rx.drawImage(R,0,0);
   const bc=mk(W,H),bx=bc.getContext('2d',{willReadFrequently:true}),fr=aiFrame();bx.drawImage(S.base,fr.x,fr.y,fr.w,fr.h,0,0,W,H);
@@ -754,7 +760,7 @@ function renderAI(){if(!$('#aiRows'))return;document.body.dataset.mode=S.mode;$(
     r.innerHTML=`<span class="d">${i+1}</span><span class="nm"><span></span></span>`;r.querySelector('.nm span').textContent=s.name;
     const sel=document.createElement('select');sel.className='tp';sel.setAttribute('aria-label','Tipo de aro en la posición '+(i+1));TYPES.forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;sel.append(o)});sel.value=AI.types[s.id]||'auto';sel.onchange=()=>{AI.types[s.id]=sel.value;DB.set('aitype',AI.types)};r.querySelector('.nm').append(sel);
     if(ph){const lb=document.createElement('label');lb.className='szl';lb.textContent='Tamaño';const rg=document.createElement('input');rg.type='range';rg.min='0.02';rg.max='0.3';rg.step='0.005';rg.value=aiSize(s);rg.setAttribute('aria-label','Tamaño del aro '+(i+1));
-      rg.oninput=()=>{AI.sizes[s.id]=+rg.value;aiMarks=true;renderAIView();$('#bAiMarks')&&$('#bAiMarks').classList.add('on')};rg.onchange=()=>{DB.set('aisize',AI.sizes);if(AI.hist.length){clearTimeout(AI.mt);AI.mt=setTimeout(()=>{aiMarks=false;aiViewKey=null;renderAI();aiSet('Ese tamaño se usará la próxima vez que generes. Para cambiar un aro en la foto ya hecha, usa "Ajuste gratis" (abajo).')},1800)}};lb.append(rg);r.querySelector('.nm').append(lb)}
+      rg.oninput=()=>{AI.sizes[s.id]=+rg.value;aiMarks=true;renderAIView();$('#bAiMarks')&&$('#bAiMarks').classList.add('on')};rg.onchange=()=>{DB.set('aisize',AI.sizes);if(AI.hist.length){clearTimeout(AI.mt);AI.mt=setTimeout(()=>{aiMarks=false;aiViewKey=null;renderAI();aiSet('Ese tamaño se usará la próxima vez que generes.')},1800)}};lb.append(rg);r.querySelector('.nm').append(lb)}
     let th;if(ph){th=document.createElement('img');th.className='th';th.alt='';th.src=ph.url||(ph.url=URL.createObjectURL(ph))}else{th=document.createElement('span');th.className='th none';th.textContent='sin foto'}r.append(th);
     const bx=document.createElement('div');bx.className='row';bx.style.gap='4px';
     const up=document.createElement('button');up.className='sm';up.textContent=ph?'Cambiar':'Subir foto';up.onclick=()=>{AI.pick=s.id;$('#fAi').click()};bx.append(up);
@@ -777,10 +783,17 @@ $('#bGen').onclick=aiGenerate;
 $('#aiEdit').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>aiEdit(b.dataset.a));
 $('#bAiFree').onclick=()=>{const t=$('#aiFree').value.trim();if(t)aiEdit(null,t)};$('#aiFree').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#bAiFree').click()}};
 $('#bAiUndo').onclick=()=>{if(AI.idx>0){AI.idx--;freeReset();aiMarks=false;aiSaveHist();renderAI()}};$('#bAiRedo').onclick=()=>{if(AI.idx<AI.hist.length-1){AI.idx++;freeReset();aiMarks=false;aiSaveHist();renderAI()}};
-$('#fScale').oninput=e=>{FREE.scale=+e.target.value;$('#fScaleO').textContent=Math.round(FREE.scale*100)+'%';freeChange()};
-document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const d=b.dataset.f,st=.4;if(d==='l')FREE.dx-=st;if(d==='r')FREE.dx+=st;if(d==='u')FREE.dy-=st;if(d==='d')FREE.dy+=st;freeChange()});
-$('#bFreeReset').onclick=()=>{freeReset();aiViewKey=null;renderAIView()};
-$('#bFreeSave').onclick=async()=>{const b=await freeRender();if(!b)return;freeReset();aiPush(b);aiSet('Ajuste guardado como nueva versión (gratis).')};
+$('#bAng').onclick=async()=>{const m=$('#angMsg'),b=$('#bAng');if(!S.base)return;if(!aiKey()){m.textContent='Primero pega la clave de la IA (abajo).';return}
+  const g=$('#angSex').value,extra=$('#angTxt').value.trim(),label=[ '#angSex','#angSkin','#angHair','#angStyle'].map(q=>$(q).selectedOptions[0].textContent.toLowerCase()).join(', ');
+  const txt=['Image 1 is a close-up photo of a person\'s ear used for jewelry catalog photos.','Create a NEW photorealistic photo of a DIFFERENT person: a young adult '+g+' with '+$('#angSkin').value+' skin and '+$('#angHair').value+' hair, '+$('#angStyle').value+'. Use exactly the same camera angle, framing, ear size and ear position in the frame as image 1, so the ear sits in the same place.',
+    'Requirements: the ear must be clean, with NO earrings, NO jewelry, NO piercings visible and no markers or text. The whole ear is fully visible, large in the frame and in sharp focus.',
+    'Soft natural light, realistic skin texture, professional jewelry catalog close-up, looks like a real unedited photograph.',...(extra?['Extra instruction from the user (in Spanish): "'+extra+'"']:[])].join('\n');
+  b.disabled=true;m.textContent='Creando la modelo nueva… (20 a 60 segundos)';
+  try{const out=await gemini([{text:txt},{inline_data:await prep(S.base,1024)}]);const im=await blobImg(out),c=mk(im.width,im.height);c.getContext('2d').drawImage(im,0,0);
+    const blob=await toBlob(c,'image/jpeg',.93),id='c'+Date.now(),n=S.models.filter(x=>/^Modelo/.test(x.name||'')).length+1;S.models.push({id,blob,name:'Modelo '+n});await DB.set('models',S.models);
+    const pos=S.slots.map(s=>({id:s.id,name:s.name,x:s.x,y:s.y,s:s.s}));await DB.set('pos:'+id,pos);await setModel(id);S.editPos=true;syncEditBtn();refresh();
+    m.textContent='Listo: quedó guardada como "Modelo '+n+'" ('+label+'). Ahora arrastra los números hasta cada perforación y toca "Listo".';hint('Arrastra los puntos numerados hasta cada perforación de esta oreja.')}
+  catch(e){m.textContent=e.message||String(e)}finally{b.disabled=false}};
 $('#bAiMarks').onclick=()=>{aiMarks=!aiMarks;renderAI()};
 $('#bAiSave').onclick=async()=>{const b=AI.hist[AI.idx];if(!b)return;const name='eclips-ia-'+new Date().toLocaleDateString('es-CL').replace(/\D/g,'-')+(b.type.includes('png')?'.png':'.jpg');
   if(dl){try{await dl.save({filename:name,data:b});return}catch(e){if(e&&e.code==='declined')return}}
