@@ -92,7 +92,7 @@ body:not([data-mode=ai]) .ai{display:none!important}
 </style>
 </head>
 <body>
-<header><div class="logo"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#b8925a" stroke-width="1.4"/><circle cx="13" cy="10" r="6" fill="#111"/></svg></div><h1>Probador de aros</h1><small>Eclips · sin sesión de fotos · v16</small></header>
+<header><div class="logo"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#b8925a" stroke-width="1.4"/><circle cx="13" cy="10" r="6" fill="#111"/></svg></div><h1>Probador de aros</h1><small>Eclips · sin sesión de fotos · v17</small></header>
 <div class="app">
   <div class="stagewrap">
     <canvas id="stage" aria-label="Foto de la oreja con los aros"></canvas>
@@ -359,7 +359,7 @@ async function setModel(id){S.model=id;S.sel=null;S.brush=false;S.editPos=false;
   let src;if(id==='w'||id==='m')src=id+'.jpg';else{const m=S.models.find(x=>x.id===id);if(!m)return setModel('w');src=URL.createObjectURL(m.blob)}
   try{S.base=await loadImg(src)}catch(e){hint('No se pudo cargar la foto.');return}
   const pos=await DB.get('pos:'+id);S.slots=pos&&pos.length?pos:JSON.parse(JSON.stringify(DEF[id]||DEF.w));
-  await loadState();DB.set('model',id);await aiLoad();renderModels();refresh();if(S.mode!=='ai')hint('Elige una posición y luego un aro.');else{aiViewKey=null;renderAIView()}}
+  await loadState();DB.set('model',id);aiMarks=true;await aiLoad();renderModels();refresh();if(S.mode!=='ai')hint('Elige una posición y luego un aro.');else{aiViewKey=null;renderAIView()}}
 async function delModel(id){S.models=S.models.filter(m=>m.id!==id);DB.set('models',S.models);DB.del('pos:'+id);DB.del('state:'+id);if(S.model===id)setModel('w');else renderModels()}
 $('#fModel').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const im=await blobImg(f);const sc=Math.min(1,2400/Math.max(im.width,im.height)),c=mk(im.width*sc,im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
@@ -778,7 +778,7 @@ function renderAI(){if(!$('#aiRows'))return;document.body.dataset.mode=S.mode;$(
     $('#aiEdit').querySelector('[data-a=remove]').disabled=AI.busy||AI.target==='all';
     $('#aiCost').textContent='Cada cambio crea una foto nueva y cuesta lo mismo que generar ('+(aiCostTxt()||'≈ US$0,05')+').';
     const h=$('#aiHist');h.innerHTML='';AI.hist.forEach((b,i)=>{const im=document.createElement('img');im.src=URL.createObjectURL(b);im.onload=()=>setTimeout(()=>URL.revokeObjectURL(im.src),1000);im.alt='Versión '+(i+1);im.className=i===AI.idx?'on':'';im.onclick=()=>{AI.idx=i;aiMarks=false;freeReset();aiSaveHist();renderAI()};h.append(im)});
-    $('#bAiMarks').classList.toggle('on',aiMarks)}
+    $('#bAiMarks').classList.toggle('on',aiMarks);$('#bAiMarks').textContent=aiMarks?'Ver último resultado':'Ver oreja sin aros'}
   renderAIStatus();renderAIView()}
 $('#mAI').onclick=()=>{S.mode='ai';DB.set('mode','ai');refresh()};$('#mMan').onclick=()=>{S.mode='man';DB.set('mode','man');refresh()};
 $('#fAi').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!AI.pick){AI.pick2=false;return}
