@@ -92,7 +92,7 @@ body:not([data-mode=ai]) .ai{display:none!important}
 </style>
 </head>
 <body>
-<header><div class="logo"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#b8925a" stroke-width="1.4"/><circle cx="13" cy="10" r="6" fill="#111"/></svg></div><h1>Probador de aros</h1><small>Eclips · sin sesión de fotos · v17</small></header>
+<header><div class="logo"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#b8925a" stroke-width="1.4"/><circle cx="13" cy="10" r="6" fill="#111"/></svg></div><h1>Probador de aros</h1><small>Eclips · sin sesión de fotos · v18</small></header>
 <div class="app">
   <div class="stagewrap">
     <canvas id="stage" aria-label="Foto de la oreja con los aros"></canvas>
@@ -568,7 +568,7 @@ $('#bOutClose').onclick=()=>$('#mOut').classList.remove('open');
 /* ---------- Nano Banana (API de Google) ---------- */
 (async()=>{const k=await DB.get('gkey');if(k)$('#apiKey').value=k;const m=await DB.get('gmodel');if(m)$('#gModel').value=m})();
 $('#apiKey').onchange=e=>DB.set('gkey',e.target.value.trim());$('#gModel').onchange=e=>DB.set('gmodel',e.target.value);
-const REAL_PROMPT='Edit this photo so it looks like a real photograph taken with a phone camera. Keep the ear, skin, hair, background, framing and resolution exactly the same. Keep every earring exactly the same design, shape, size, color, material and position; do not add, remove or redesign any jewelry. Only integrate the earrings naturally: match the scene lighting and reflections on the metal and stones, add soft realistic contact shadows on the skin, and where a hoop or ear cuff goes through or around the ear, make that part pass naturally behind the ear.';
+const REAL_PROMPT='Edit this photo so it looks like a real photograph taken with a phone camera. Keep the ear, skin, hair, background, framing and resolution exactly the same. Keep every earring exactly the same design, shape, size, color, material and position; do not add, remove or redesign any jewelry. Metal color must be faithful and look brand new: gold stays rich, warm, polished gold; any SILVER piece must look bright, clean, highly polished sterling silver (like rhodium plating) with crisp white specular highlights and a neutral cool-white tone, never grey, dull, dark, yellowish, tarnished, worn or dirty, at least as bright as in its product photo. Stones stay clear and sparkling. Only integrate the earrings naturally: match the scene lighting and reflections on the metal and stones, add soft realistic contact shadows on the skin, and where a hoop or ear cuff goes through or around the ear, make that part pass naturally behind the ear.';
 async function makeReal(){const msg=$('#realMsg');if(!aiKey()){msg.textContent='Primero pega la clave de la IA (abajo).';return}
   if(!S.base)return;const b=$('#bReal');b.disabled=true;msg.textContent='Enviando la foto a Nano Banana… (10 a 40 segundos)';
   try{const c=exportCanvas();const out=await gemini([{text:REAL_PROMPT},{inline_data:await prep(c,1536)}]);msg.textContent='Listo. Revisa que los aros no hayan cambiado antes de publicar.';showOut(out,'eclips-realista.'+(out.type.includes('png')?'png':'jpg'))}
@@ -652,6 +652,7 @@ function genPrompt(list){const extra=$('#aiExtra').value.trim();
     '- Every earring must be physically attached like real jewelry: through a piercing hole or clamped on an edge of the ear. Nothing may float or be pasted on top of the ear. Follow the wearing instruction given for each image exactly.',
     '- Hoops always need an edge to wrap around (the rim of the ear or the bottom of the lobe); the part behind the ear is hidden.',
     '- Respect the size given by each dashed circle exactly.',
+    '- Metal color must be faithful and look brand new: gold stays rich, warm, polished gold; any SILVER piece must look bright, clean, highly polished sterling silver (like rhodium plating) with crisp white specular highlights and a neutral cool-white tone, never grey, dull, dark, yellowish, tarnished, worn or dirty, at least as bright as in its product photo. Stones stay clear and sparkling.',
     '- Match the lighting direction, color temperature, focus, depth of field and grain of image 1. Add subtle contact shadows on the skin and natural reflections on the metal and stones.',
     '- Correct perspective following the curvature of the ear. The result must look like an unedited professional jewelry photograph, with the same aspect ratio as image 1.',
     ...(extra?['Extra instruction from the user (in Spanish): "'+extra+'"']:[])].join('\n')}
@@ -669,7 +670,7 @@ async function aiEdit(act,free){if(AI.busy)return;const cur=AI.hist[AI.idx];if(!
   const s=AI.target!=='all'&&S.slots.find(x=>x.id===AI.target),glob=GLOBAL_ACT[act];
   const what=free?'Apply this change requested by the user (written in Spanish): "'+free+'"':ACT[act];
   const target=glob?'':s?`Edit ONLY the earring at the ${POS_EN[s.id]||('point "'+s.name+'"')}, located around ${Math.round(fxy(s)[0]*100)}% from the left and ${Math.round(fxy(s)[1]*100)}% from the top of the image. `:(free?'':'Apply this to every earring in the photo. ');
-  const txt=`This is a photo of an ear wearing earrings. ${target}${what}.${s&&AI.photos[s.id]&&act!=='remove'?' The second image is the product photo of that earring: keep its design, shape, metal color and stones identical to it.':' Keep every earring design identical.'} Keep everything else in the photo exactly identical: the ear, skin, hair, the other earrings, framing, crop, lighting and resolution. Photorealistic, same aspect ratio.`;
+  const txt=`This is a photo of an ear wearing earrings. ${target}${what}.${s&&AI.photos[s.id]&&act!=='remove'?' The second image is the product photo of that earring: keep its design, shape, metal color and stones identical to it.':' Keep every earring design identical.'} Keep everything else in the photo exactly identical: the ear, skin, hair, the other earrings, framing, crop, lighting and resolution. Metal color must be faithful and look brand new: gold stays rich, warm, polished gold; any SILVER piece must look bright, clean, highly polished sterling silver (like rhodium plating) with crisp white specular highlights and a neutral cool-white tone, never grey, dull, dark, yellowish, tarnished, worn or dirty, at least as bright as in its product photo. Stones stay clear and sparkling. Photorealistic, same aspect ratio.`;
   aiBusy(true,'Aplicando el cambio… (20 a 60 segundos)');
   try{const parts=[{text:txt},{inline_data:await prep(cur,1024)}];if(s&&AI.photos[s.id]&&act!=='remove')parts.push({text:'Product photo of that earring:'},{inline_data:await prep(AI.photos[s.id],768)});
     const out=await gemini(parts);aiPush(out);if(free)$('#aiFree').value='';aiSet('Cambio aplicado. Si no te gusta, toca "Deshacer".')}
