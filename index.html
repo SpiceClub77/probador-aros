@@ -199,7 +199,7 @@ body:not([data-mode=ai]) .ai{display:none!important}
         <details id="keyBox"><summary style="cursor:pointer;font-size:15px;font-weight:500">Clave de la IA (Nano Banana)</summary>
           <p class="note" style="font-size:13px">Sirve una clave de <a href="https://openrouter.ai/keys" style="color:var(--gold2)">OpenRouter</a> (empieza con sk-or-, se carga desde US$5) o de <a href="https://aistudio.google.com/apikey" style="color:var(--gold2)">Google AI Studio</a> (empieza con AIza, con facturación activada). La app reconoce cuál es. Se guarda solo en este dispositivo.</p>
           <input id="apiKey" type="password" autocomplete="off" placeholder="sk-or-… o AIza…" style="font:inherit;font-size:16px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)">
-          <p class="note" style="font-size:13px">Modelo: <select id="gModel"><option value="gemini-nano-banana-2.1">Nano Banana 2.1 (≈ US$0,034 por foto)</option><option value="gemini-3.1-flash-image">Nano Banana 2 (≈ US$0,067)</option><option value="gemini-3-pro-image">Nano Banana Pro (≈ US$0,134)</option></select></p>
+          <p class="note" style="font-size:13px">Modelo: <select id="gModel"><option value="gemini-nano-banana-2.1">Nano Banana 2.1 (≈ US$0,05 por foto)</option><option value="gemini-3.1-flash-image">Nano Banana 2 (≈ US$0,08)</option><option value="gemini-3-pro-image">Nano Banana Pro (≈ US$0,15)</option></select></p>
         </details>
     </section>
   </div>
@@ -611,11 +611,11 @@ function fxy(s){const f=aiFrame(),b=S.base;return[(s.x*b.width-f.x)/f.w,(s.y*b.h
 function aspect(){const b=S.base,r=b.width/b.height,opts=['1:1','2:3','3:2','3:4','4:3','4:5','5:4','9:16','16:9'];let best='1:1',bd=9;for(const o of opts){const[a,c]=o.split(':');const d=Math.abs(Math.log(r/(a/c)));if(d<bd){bd=d;best=o}}return best}
 const OR_ID={'gemini-nano-banana-2.1':'google/gemini-nano-banana-2.1','gemini-3.1-flash-image':'google/gemini-3.1-flash-image','gemini-3-pro-image':'google/gemini-3-pro-image-preview'};
 async function openrouter(key,parts,useAspect=true){const prompt=parts.filter(p=>p.text).map(p=>p.text).join('\n'),refs=parts.filter(p=>p.inline_data).map(p=>({type:'image_url',image_url:{url:'data:'+p.inline_data.mime_type+';base64,'+p.inline_data.data}}));
-  const body={model:OR_ID[$('#gModel').value]||'google/gemini-nano-banana-2.1',prompt:prompt+'\n(The reference images are given in the same order as described: the first reference image is Image 1, the second is Image 2, and so on.)',input_references:refs,response_format:'b64_json'};if(useAspect&&S.base)body.aspect_ratio=aspect();
+  const body={model:OR_ID[$('#gModel').value]||'google/gemini-nano-banana-2.1',prompt:prompt+'\n(The reference images are given in the same order as described: the first reference image is Image 1, the second is Image 2, and so on.)',input_references:refs,response_format:'b64_json',resolution:'1K'};if(useAspect&&S.base)body.aspect_ratio=aspect();
   let res;try{res=await fetch('https://openrouter.ai/api/v1/images',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key,'X-Title':'Probador de aros'},body:JSON.stringify(body)})}
   catch(e){throw new Error('No se pudo conectar con OpenRouter. Revisa tu internet (dentro de Claude esto no funciona; usa el enlace propio de la app).')}
   const j=await res.json().catch(()=>({}));
-  if(!res.ok){const m=(j.error&&(j.error.message||j.error))||('error '+res.status);if(useAspect&&res.status===400&&/aspect/i.test(m))return openrouter(key,parts,false);
+  if(!res.ok){const m=(j.error&&(j.error.message||j.error))||('error '+res.status);if(useAspect&&res.status===400&&/aspect|resolution/i.test(m))return openrouter(key,parts,false);
     if(res.status===402||/credit|insufficient/i.test(m))throw new Error('OpenRouter dice que no hay saldo. Carga crédito en openrouter.ai/credits. Detalle: '+m);
     if(res.status===401)throw new Error('La clave de OpenRouter no es válida. Cópiala de nuevo desde openrouter.ai/keys.');throw new Error(String(m))}
   const d=(j.data||[])[0];if(!d)throw new Error('La IA no devolvió imagen. Intenta otra vez.');
@@ -623,11 +623,11 @@ async function openrouter(key,parts,useAspect=true){const prompt=parts.filter(p=
   if(d.url){const r=await fetch(d.url);return await r.blob()}throw new Error('La IA no devolvió imagen. Intenta otra vez.')}
 async function gemini(parts,useAspect=true){const key=aiKey();if(!key)throw new Error('Falta la clave (abajo, en "Clave de la IA").');if(/^sk-or-/.test(key))return openrouter(key,parts,useAspect);
   const model=$('#gModel').value,url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent';
-  const gc={responseModalities:['IMAGE','TEXT']};if(useAspect&&S.base)gc.imageConfig={aspectRatio:aspect()};
+  const gc={responseModalities:['IMAGE','TEXT']};if(useAspect&&S.base)gc.imageConfig={aspectRatio:aspect(),imageSize:'1K'};
   let res;try{res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:gc})})}
   catch(e){throw new Error('No se pudo conectar con Google. Revisa tu internet (dentro de Claude esto no funciona; usa el enlace propio de la app).')}
   const j=await res.json().catch(()=>({}));
-  if(!res.ok){const m=(j.error&&j.error.message)||('error '+res.status);if(useAspect&&res.status===400&&/aspect|image_?config/i.test(m))return gemini(parts,false);
+  if(!res.ok){const m=(j.error&&j.error.message)||('error '+res.status);if(useAspect&&res.status===400&&/aspect|image_?config|image_?size/i.test(m))return gemini(parts,false);
     if(res.status===429||/quota|billing|free tier|limit: 0/i.test(m))throw new Error('Google dice que la clave no tiene saldo o facturación activa. Actívala en aistudio.google.com ("Configurar la facturación"). Detalle: '+m);
     if(/API key not valid|API_KEY_INVALID/i.test(m))throw new Error('La clave de Google no es válida. Cópiala de nuevo desde aistudio.google.com/apikey.');throw new Error(m)}
   const part=(j.candidates||[]).flatMap(c=>(c.content&&c.content.parts)||[]).find(p=>p.inlineData||p.inline_data);
@@ -654,8 +654,8 @@ function aiPush(blob){aiMarks=false;FREE.cache=null;AI.hist=AI.hist.slice(0,AI.i
 async function aiGenerate(){if(AI.busy)return;const list=S.slots.map((s,i)=>[s,i+1]).filter(([s])=>AI.photos[s.id]);
   if(!list.length){aiSet('Primero sube la foto de al menos un aro en alguna posición.',true);return}if(!aiKey()){aiSet('Pega tu clave de la IA abajo para generar.',true);return}
   aiBusy(true,'Creando la foto con Nano Banana… (20 a 60 segundos)');
-  try{const parts=[{text:genPrompt(list)},{text:'Image 1 (ear with numbered markers):'},{inline_data:await prep(markedCanvas(true),1536)}];
-    for(let i=0;i<list.length;i++){const[s,n]=list[i];parts.push({text:`Image ${i+2} (earring for marker ${n}):`},{inline_data:await prep(AI.photos[s.id],1024)})}
+  try{const parts=[{text:genPrompt(list)},{text:'Image 1 (ear with numbered markers):'},{inline_data:await prep(markedCanvas(true),1024)}];
+    for(let i=0;i<list.length;i++){const[s,n]=list[i];parts.push({text:`Image ${i+2} (earring for marker ${n}):`},{inline_data:await prep(AI.photos[s.id],768)})}
     const out=await gemini(parts);aiPush(out);AI.target='all';aiSet('Listo. Si algo no quedó bien, usa los botones de "Ajustar el resultado".')}
   catch(e){aiSet(e.message||String(e),true)}finally{aiBusy(false)}}
 async function aiEdit(act,free){if(AI.busy)return;const cur=AI.hist[AI.idx];if(!cur)return;if(!aiKey()){aiSet('Pega tu clave de la IA abajo.',true);return}
@@ -664,7 +664,7 @@ async function aiEdit(act,free){if(AI.busy)return;const cur=AI.hist[AI.idx];if(!
   const target=glob?'':s?`Edit ONLY the earring at the ${POS_EN[s.id]||('point "'+s.name+'"')}, located around ${Math.round(fxy(s)[0]*100)}% from the left and ${Math.round(fxy(s)[1]*100)}% from the top of the image. `:(free?'':'Apply this to every earring in the photo. ');
   const txt=`This is a photo of an ear wearing earrings. ${target}${what}.${s&&AI.photos[s.id]&&act!=='remove'?' The second image is the product photo of that earring: keep its design, shape, metal color and stones identical to it.':' Keep every earring design identical.'} Keep everything else in the photo exactly identical: the ear, skin, hair, the other earrings, framing, crop, lighting and resolution. Photorealistic, same aspect ratio.`;
   aiBusy(true,'Aplicando el cambio… (20 a 60 segundos)');
-  try{const parts=[{text:txt},{inline_data:await prep(cur,1536)}];if(s&&AI.photos[s.id]&&act!=='remove')parts.push({text:'Product photo of that earring:'},{inline_data:await prep(AI.photos[s.id],1024)});
+  try{const parts=[{text:txt},{inline_data:await prep(cur,1024)}];if(s&&AI.photos[s.id]&&act!=='remove')parts.push({text:'Product photo of that earring:'},{inline_data:await prep(AI.photos[s.id],768)});
     const out=await gemini(parts);aiPush(out);if(free)$('#aiFree').value='';aiSet('Cambio aplicado. Si no te gusta, toca "Deshacer".')}
   catch(e){aiSet(e.message||String(e),true)}finally{aiBusy(false)}}
 /* ---------- Ajuste gratis (local, sin IA) ---------- */
@@ -741,7 +741,7 @@ function renderAI(){if(!$('#aiRows'))return;document.body.dataset.mode=S.mode;$(
   if(has){const t=$('#aiTargets');t.innerHTML='';const add=(id,label)=>{const b=document.createElement('button');b.className='sm'+(AI.target===id?' on':'');b.textContent=label;b.onclick=()=>{AI.target=id;freeReset();aiViewKey=null;renderAI()};t.append(b)};
     add('all','Todos');S.slots.forEach((s,i)=>{if(AI.photos[s.id])add(s.id,(i+1)+' · '+s.name)});
     $('#aiEdit').querySelector('[data-a=remove]').disabled=AI.busy||AI.target==='all';
-    $('#aiCost').textContent='Cada cambio crea una foto nueva y cuesta lo mismo que generar ('+(aiCostTxt()||'≈ US$0,034')+').';
+    $('#aiCost').textContent='Cada cambio crea una foto nueva y cuesta lo mismo que generar ('+(aiCostTxt()||'≈ US$0,05')+').';
     const h=$('#aiHist');h.innerHTML='';AI.hist.forEach((b,i)=>{const im=document.createElement('img');im.src=URL.createObjectURL(b);im.onload=()=>setTimeout(()=>URL.revokeObjectURL(im.src),1000);im.alt='Versión '+(i+1);im.className=i===AI.idx?'on':'';im.onclick=()=>{AI.idx=i;aiMarks=false;freeReset();aiSaveHist();renderAI()};h.append(im)});
     $('#bAiMarks').classList.toggle('on',aiMarks)}
   renderAIStatus();renderAIView()}
