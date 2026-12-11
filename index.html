@@ -92,7 +92,7 @@ body:not([data-mode=ai]) .ai{display:none!important}
 </style>
 </head>
 <body>
-<header><div class="logo"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#b8925a" stroke-width="1.4"/><circle cx="13" cy="10" r="6" fill="#111"/></svg></div><h1>Probador de aros</h1><small>Eclips · sin sesión de fotos · v15</small></header>
+<header><div class="logo"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#b8925a" stroke-width="1.4"/><circle cx="13" cy="10" r="6" fill="#111"/></svg></div><h1>Probador de aros</h1><small>Eclips · sin sesión de fotos · v16</small></header>
 <div class="app">
   <div class="stagewrap">
     <canvas id="stage" aria-label="Foto de la oreja con los aros"></canvas>
@@ -575,7 +575,7 @@ async function makeReal(){const msg=$('#realMsg');if(!aiKey()){msg.textContent='
   catch(e){msg.textContent=e.message||String(e)}finally{b.disabled=false}}
 $('#bReal').onclick=makeReal;
 /* ---------- Modo IA: todo con Nano Banana ---------- */
-var AI={sizes:{},types:{},photos:{},hist:[],idx:-1,target:'all',busy:false,loaded:null};
+var AI={photos2:{},sizes:{},types:{},photos:{},hist:[],idx:-1,target:'all',busy:false,loaded:null};
 const POS_EN={p1:'upper ear, on the flat cartilage area inside the upper rim (flat/helix piercing)',p2:'outer rim of the ear (helix edge), worn as an ear cuff that wraps around the rim',p3:'upper earlobe (third lobe hole)',p4:'middle earlobe (second lobe hole)',p5:'main earlobe piercing (first lobe hole)'};
 const ACT={big:'Make it about 20% larger, keeping it anchored on the same piercing point',small:'Make it about 20% smaller, keeping it anchored on the same piercing point',
   up:'Move it slightly up (about 2% of the image height)',down:'Move it slightly down (about 2% of the image height)',left:'Move it slightly to the left (about 2% of the image width)',right:'Move it slightly to the right (about 2% of the image width)',
@@ -586,7 +586,7 @@ const ACT={big:'Make it about 20% larger, keeping it anchored on the same pierci
   real:'Make it look more real: natural contact shadow on the skin, reflections and focus that match the photo',
   warm:'Make the light on the whole photo slightly warmer',cool:'Make the light on the whole photo slightly cooler',remove:'Remove it completely and restore natural skin where it was'};
 const GLOBAL_ACT={warm:1,cool:1};
-const TYPES=[['auto','Tipo: automático'],['stud','Topo (pegado)'],['hoop','Argolla'],['cuff','Ear cuff'],['dangle','Colgante']];
+const TYPES=[['auto','Tipo: automático'],['stud','Topo (pegado)'],['hoop','Argolla'],['cuff','Ear cuff'],['dangle','Colgante'],['set','2 piezas juntas']];
 const DEF_SIZE={p1:.075,p2:.11,lobe:.065};function aiSize(s){return AI.sizes[s.id]||DEF_SIZE[zone(s)]}
 function zone(s){if(s.id==='p1'||s.id==='p2')return s.id;if(['p3','p4','p5'].includes(s.id))return 'lobe';return s.y<.5?'p1':'lobe'}
 function wear(s,t){const z=zone(s);
@@ -596,6 +596,7 @@ function wear(s,t){const z=zone(s);
   const STUD='It is a stud: its front sits flat against the skin exactly on the marker, facing the camera; the post and back are invisible.';
   const CUFF='It is an ear cuff (no piercing needed): it clamps around the outer rim of the ear at the marker, the front part visible on the front of the rim and the back part hidden behind the ear.';
   const DANGLE='It is a drop/dangle earring: the top attaches through the piercing at the marker and the pendant hangs straight down by gravity in front of the skin'+(z==='p1'?'; on the upper ear attach it through the helix rim nearest to the marker':'')+'.';
+  if(t==='set')return 'This product is a SET of two pieces that are worn TOGETHER through the same single piercing at the marker (for example a front stud with a back ear jacket, a stud with a hoop, or a stud with a charm). Use BOTH pieces, combined exactly as they are designed to be worn together through that one hole; do not use only one piece and do not put them in separate holes. Any part that goes behind the ear or lobe is hidden or peeks out naturally below it.';
   if(t==='stud')return STUD;if(t==='hoop')return HOOP;if(t==='cuff')return CUFF;if(t==='dangle')return DANGLE;
   const hoopAuto={p1:'move it to the outer upper rim (helix edge) nearest to the marker, piercing through the rim and wrapping over the edge with the back half hidden; never flat or floating on the inner cartilage.',p2:'it pierces through the rim at the marker and wraps over the edge, back half hidden.',lobe:'it goes through the lobe piercing at the marker and wraps around the bottom of the lobe, back half hidden, hanging with gravity.'}[z];
   return 'First identify what type of earring it is and wear it accordingly. Stud: front flat against the skin on the marker, facing the camera. Hoop or huggie (even with a small charm): '+hoopAuto+' Ear cuff: clamped around the outer rim at the marker, back part hidden behind the ear. Drop earring: attached through the piercing at the marker, pendant hanging straight down.'}
@@ -604,7 +605,7 @@ function aiNum(id){return S.slots.findIndex(s=>s.id===id)+1}
 function aiCostTxt(){const o=$('#gModel').selectedOptions[0];const m=o&&o.textContent.match(/US\$[\d,]+/);return m?m[0]:''}
 async function aiSaveHist(){await DB.set('aihist:'+S.model,{list:AI.hist.slice(-15),idx:Math.min(AI.idx,14)})}
 async function aiLoad(){if(AI.loaded===S.model)return;AI.loaded=S.model;const h=await DB.get('aihist:'+S.model);AI.hist=(h&&h.list)||[];AI.idx=h?Math.min(h.idx,AI.hist.length-1):-1;AI.target='all';renderAI()}
-async function aiPhotosLoad(){const o=(await DB.get('aiph'))||{};AI.photos=o;AI.types=(await DB.get('aitype'))||{};AI.sizes=(await DB.get('aisize'))||{};renderAI()}
+async function aiPhotosLoad(){const o=(await DB.get('aiph'))||{};AI.photos=o;AI.types=(await DB.get('aitype'))||{};AI.sizes=(await DB.get('aisize'))||{};AI.photos2=(await DB.get('aiph2'))||{};renderAI()}
 const blobToB64=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(b)});
 async function prep(src,max){const img=src instanceof Blob?await blobImg(src):src;const k=Math.min(1,max/Math.max(img.width,img.height)),c=mk(img.width*k,img.height*k),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);return{mime_type:'image/jpeg',data:await blobToB64(await toBlob(c,'image/jpeg',.9))}}
 function markedCanvas(onlyFilled){const b=S.base,f=aiFrame(),k=Math.min(1,1536/Math.max(f.w,f.h)),W=f.w*k,H=f.h*k,c=mk(W,H),x=c.getContext('2d');x.drawImage(b,f.x,f.y,f.w,f.h,0,0,W,H);
@@ -641,13 +642,13 @@ async function gemini(parts,useAspect=true){const key=aiKey();if(!key)throw new 
   const d=part.inlineData||part.inline_data,bin=atob(d.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:d.mimeType||d.mime_type||'image/png'})}
 function genPrompt(list){const extra=$('#aiExtra').value.trim();
   return['Image 1 is a close-up photo of an ear with small numbered circular markers. Each following image is an earring product photo assigned to one marker:',
-    ...list.map(([s,n],i)=>`- Image ${i+2} goes on marker ${n}: ${POS_EN[s.id]||('the point marked '+n+' ("'+s.name+'")')}, about ${Math.round(fxy(s)[0]*100)}% from the left and ${Math.round(fxy(s)[1]*100)}% from the top. SIZE: the earring must be exactly as big as the dashed circle drawn around marker ${n} (its longest side about ${Math.round(aiSize(s)*100)}% of the image width), not bigger or smaller. ${wear(s,AI.types[s.id]||'auto')}`),
-    'Task: make the person in image 1 wear ONE earring from each product photo, centered exactly on its numbered marker, as if photographed for real.',
+    ...list.map(([s,n,i1,i2])=>`- Image ${i1}${i2?' and image '+i2:''} go${i2?'':'es'} on marker ${n}: ${POS_EN[s.id]||('the point marked '+n+' ("'+s.name+'")')}, about ${Math.round(fxy(s)[0]*100)}% from the left and ${Math.round(fxy(s)[1]*100)}% from the top. SIZE: the earring must be exactly as big as the dashed circle drawn around marker ${n} (its longest side about ${Math.round(aiSize(s)*100)}% of the image width), not bigger or smaller. ${wear(s,AI.types[s.id]||'auto')}${i2?` Image ${i1} and image ${i2} show the two pieces of this set: wear both together through the same piercing at marker ${n}.`:''}`),
+    'Task: make the person in image 1 wear the earrings, each centered exactly on its numbered marker, as if photographed for real.',
     'Rules:',
     '- Remove every numbered marker and every dashed circle completely and leave clean natural skin there.',
     '- Keep the ear, skin, hair, background, framing, crop and light of image 1 exactly the same. Do not change the person.',
     '- Reproduce each earring exactly as in its product photo: same design, shape, proportions, metal color, stones and details. Do not invent, add or duplicate jewelry.',
-    '- Product photos may show a pair, several pieces, fabric, a hand or a background: ignore all of that and use only ONE earring from each photo.',
+    '- Product photos may show a pair, several pieces, fabric, a hand, an ear or a background: ignore all of that and use only ONE earring from each photo, except for markers marked as a SET of two pieces, where both pieces of the set are used together in the same hole.',
     '- Every earring must be physically attached like real jewelry: through a piercing hole or clamped on an edge of the ear. Nothing may float or be pasted on top of the ear. Follow the wearing instruction given for each image exactly.',
     '- Hoops always need an edge to wrap around (the rim of the ear or the bottom of the lobe); the part behind the ear is hidden.',
     '- Respect the size given by each dashed circle exactly.',
@@ -657,11 +658,11 @@ function genPrompt(list){const extra=$('#aiExtra').value.trim();
 function aiSet(t,err){for(const m of [$('#aiMsg'),$('#aiMsg2')]){m.textContent=t;m.classList.toggle('err',!!err)}if(t)hint(t)}
 function aiBusy(on,t){AI.busy=on;document.querySelectorAll('#bGen,#aiEdit button,#bAiFree').forEach(b=>b.disabled=on);if(on)aiSet(t);renderAIStatus()}
 function aiPush(blob){aiMarks=false;FREE.cache=null;AI.hist=AI.hist.slice(0,AI.idx+1);AI.hist.push(blob);if(AI.hist.length>15)AI.hist.shift();AI.idx=AI.hist.length-1;aiSaveHist();renderAI()}
-async function aiGenerate(){if(AI.busy)return;const list=S.slots.map((s,i)=>[s,i+1]).filter(([s])=>AI.photos[s.id]);
+async function aiGenerate(){if(AI.busy)return;let nx=2;const list=S.slots.map((s,i)=>[s,i+1]).filter(([s])=>AI.photos[s.id]).map(([s,n])=>{const i1=nx++,i2=(AI.types[s.id]==='set'&&AI.photos2[s.id])?nx++:0;return[s,n,i1,i2]});
   if(!list.length){aiSet('Primero sube la foto de al menos un aro en alguna posición.',true);return}if(!aiKey()){aiSet('Pega tu clave de la IA abajo para generar.',true);return}
   aiBusy(true,'Creando la foto con Nano Banana… (20 a 60 segundos)');
   try{const parts=[{text:genPrompt(list)},{text:'Image 1 (ear with numbered markers):'},{inline_data:await prep(markedCanvas(true),1024)}];
-    for(let i=0;i<list.length;i++){const[s,n]=list[i];parts.push({text:`Image ${i+2} (earring for marker ${n}):`},{inline_data:await prep(AI.photos[s.id],768)})}
+    for(const[s,n,i1,i2]of list){parts.push({text:`Image ${i1} (earring for marker ${n}${i2?', piece 1 of the set':''}):`},{inline_data:await prep(AI.photos[s.id],768)});if(i2)parts.push({text:`Image ${i2} (marker ${n}, piece 2 of the set, worn in the same hole):`},{inline_data:await prep(AI.photos2[s.id],768)})}
     const out=await gemini(parts);aiPush(out);AI.target='all';aiSet('Listo. Si algo no quedó bien, usa los botones de "Ajustar el resultado".')}
   catch(e){aiSet(e.message||String(e),true)}finally{aiBusy(false)}}
 async function aiEdit(act,free){if(AI.busy)return;const cur=AI.hist[AI.idx];if(!cur)return;if(!aiKey()){aiSet('Pega tu clave de la IA abajo.',true);return}
@@ -758,14 +759,18 @@ function renderAI(){if(!$('#aiRows'))return;document.body.dataset.mode=S.mode;$(
   const rows=$('#aiRows');rows.innerHTML='';
   S.slots.forEach((s,i)=>{const ph=AI.photos[s.id],r=document.createElement('div');r.className='airow'+(ph?' has':'');
     r.innerHTML=`<span class="d">${i+1}</span><span class="nm"><span></span></span>`;r.querySelector('.nm span').textContent=s.name;
-    const sel=document.createElement('select');sel.className='tp';sel.setAttribute('aria-label','Tipo de aro en la posición '+(i+1));TYPES.forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;sel.append(o)});sel.value=AI.types[s.id]||'auto';sel.onchange=()=>{AI.types[s.id]=sel.value;DB.set('aitype',AI.types)};r.querySelector('.nm').append(sel);
+    const sel=document.createElement('select');sel.className='tp';sel.setAttribute('aria-label','Tipo de aro en la posición '+(i+1));TYPES.forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;sel.append(o)});sel.value=AI.types[s.id]||'auto';sel.onchange=()=>{AI.types[s.id]=sel.value;DB.set('aitype',AI.types);renderAI()};r.querySelector('.nm').append(sel);
     if(ph){const lb=document.createElement('label');lb.className='szl';lb.textContent='Tamaño';const rg=document.createElement('input');rg.type='range';rg.min='0.02';rg.max='0.3';rg.step='0.005';rg.value=aiSize(s);rg.setAttribute('aria-label','Tamaño del aro '+(i+1));
       rg.oninput=()=>{AI.sizes[s.id]=+rg.value;aiMarks=true;renderAIView();$('#bAiMarks')&&$('#bAiMarks').classList.add('on')};rg.onchange=()=>{DB.set('aisize',AI.sizes);if(AI.hist.length){clearTimeout(AI.mt);AI.mt=setTimeout(()=>{aiMarks=false;aiViewKey=null;renderAI();aiSet('Ese tamaño se usará la próxima vez que generes.')},1800)}};lb.append(rg);r.querySelector('.nm').append(lb)}
     let th;if(ph){th=document.createElement('img');th.className='th';th.alt='';th.src=ph.url||(ph.url=URL.createObjectURL(ph))}else{th=document.createElement('span');th.className='th none';th.textContent='sin foto'}r.append(th);
     const bx=document.createElement('div');bx.className='row';bx.style.gap='4px';
-    const up=document.createElement('button');up.className='sm';up.textContent=ph?'Cambiar':'Subir foto';up.onclick=()=>{AI.pick=s.id;$('#fAi').click()};bx.append(up);
+    const up=document.createElement('button');up.className='sm';up.textContent=ph?'Cambiar':'Subir foto';up.onclick=()=>{AI.pick=s.id;AI.pick2=false;$('#fAi').click()};bx.append(up);
     if(ph){const x=document.createElement('button');x.className='sm';x.textContent='×';x.setAttribute('aria-label','Quitar foto de la posición '+(i+1));x.onclick=()=>{delete AI.photos[s.id];DB.set('aiph',AI.photos);renderAI()};bx.append(x)}
-    r.append(bx);rows.append(r)});
+    r.append(bx);rows.append(r);
+    if(ph&&AI.types[s.id]==='set'){const r2=document.createElement('div');r2.className='airow';const p2=AI.photos2[s.id];
+      r2.innerHTML='<span></span><span class="note" style="margin:0">Segunda pieza (opcional, si viene en otra foto)</span>';let t2;if(p2){t2=document.createElement('img');t2.className='th';t2.alt='';t2.src=p2.url||(p2.url=URL.createObjectURL(p2))}else{t2=document.createElement('span');t2.className='th none';t2.textContent='sin foto'}r2.append(t2);
+      const b2=document.createElement('div');b2.className='row';b2.style.gap='4px';const u2=document.createElement('button');u2.className='sm';u2.textContent=p2?'Cambiar':'Subir foto';u2.onclick=()=>{AI.pick=s.id;AI.pick2=true;$('#fAi').click()};b2.append(u2);
+      if(p2){const x2=document.createElement('button');x2.className='sm';x2.textContent='×';x2.setAttribute('aria-label','Quitar segunda pieza');x2.onclick=()=>{delete AI.photos2[s.id];DB.set('aiph2',AI.photos2);renderAI()};b2.append(x2)}r2.append(b2);rows.append(r2)}});
   $('#bGen').textContent=AI.hist.length?'Generar de nuevo desde cero':'Generar foto realista';
   const has=AI.hist.length>0;$('#aiEdit').hidden=!has;
   if(has){const t=$('#aiTargets');t.innerHTML='';const add=(id,label)=>{const b=document.createElement('button');b.className='sm'+(AI.target===id?' on':'');b.textContent=label;b.onclick=()=>{AI.target=id;freeReset();aiViewKey=null;renderAI()};t.append(b)};
@@ -776,9 +781,9 @@ function renderAI(){if(!$('#aiRows'))return;document.body.dataset.mode=S.mode;$(
     $('#bAiMarks').classList.toggle('on',aiMarks)}
   renderAIStatus();renderAIView()}
 $('#mAI').onclick=()=>{S.mode='ai';DB.set('mode','ai');refresh()};$('#mMan').onclick=()=>{S.mode='man';DB.set('mode','man');refresh()};
-$('#fAi').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!AI.pick)return;
+$('#fAi').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!AI.pick){AI.pick2=false;return}
   try{const img=await blobImg(f);const k=Math.min(1,1600/Math.max(img.width,img.height)),c=mk(img.width*k,img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    AI.photos[AI.pick]=await toBlob(c,'image/jpeg',.92);await DB.set('aiph',AI.photos);aiSet('');renderAI()}catch(err){aiSet('No se pudo leer esa foto. Prueba con otra (JPG o PNG).',true)}};
+    const bl=await toBlob(c,'image/jpeg',.92);if(AI.pick2){AI.photos2[AI.pick]=bl;await DB.set('aiph2',AI.photos2)}else{AI.photos[AI.pick]=bl;await DB.set('aiph',AI.photos)}aiSet('');renderAI()}catch(err){aiSet('No se pudo leer esa foto. Prueba con otra (JPG o PNG).',true)}};
 $('#bGen').onclick=aiGenerate;
 $('#aiEdit').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>aiEdit(b.dataset.a));
 $('#bAiFree').onclick=()=>{const t=$('#aiFree').value.trim();if(t)aiEdit(null,t)};$('#aiFree').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#bAiFree').click()}};
