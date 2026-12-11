@@ -92,7 +92,7 @@ body:not([data-mode=ai]) .ai{display:none!important}
 </style>
 </head>
 <body>
-<header><div class="logo"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#b8925a" stroke-width="1.4"/><circle cx="13" cy="10" r="6" fill="#111"/></svg></div><h1>Probador de aros</h1><small>Eclips · sin sesión de fotos · v12</small></header>
+<header><div class="logo"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#b8925a" stroke-width="1.4"/><circle cx="13" cy="10" r="6" fill="#111"/></svg></div><h1>Probador de aros</h1><small>Eclips · sin sesión de fotos · v13</small></header>
 <div class="app">
   <div class="stagewrap">
     <canvas id="stage" aria-label="Foto de la oreja con los aros"></canvas>
@@ -131,6 +131,13 @@ body:not([data-mode=ai]) .ai{display:none!important}
       <h2><span class="n">4</span>Ajustar el resultado</h2>
       <p class="note" style="margin:0 0 6px">¿Qué aro quieres cambiar?</p>
       <div class="row" id="aiTargets"></div>
+      <div style="margin:10px 0 6px;padding:10px;border:1px solid var(--gold);border-radius:10px;background:var(--bg)">
+        <p style="margin:0 0 4px;font-weight:600">Ajuste gratis</p>
+        <p class="note" style="margin:0 0 6px">Elige un aro arriba y cámbiale el tamaño o muévelo. No usa la IA y no cobra. Funciona mejor con cambios chicos.</p>
+        <label class="s">Tamaño<input type="range" id="fScale" min="0.6" max="1.6" step="0.02" value="1"><output id="fScaleO">100%</output></label>
+        <div class="g3"><button data-f="l">← Izquierda</button><button data-f="u">↑ Subir</button><button data-f="r">Derecha →</button><button id="bFreeReset">Deshacer ajuste</button><button data-f="d">↓ Bajar</button><button class="pri" id="bFreeSave" disabled>Guardar</button></div>
+      </div>
+      <p class="note" style="margin:6px 0 0">Cambios con IA (cada uno cobra una foto):</p>
       <div class="g3">
         <button data-a="big">Más grande</button><button data-a="up">Subir</button><button data-a="small">Más chico</button>
         <button data-a="left">Izquierda</button><button data-a="down">Bajar</button><button data-a="right">Derecha</button>
@@ -594,11 +601,13 @@ async function aiLoad(){if(AI.loaded===S.model)return;AI.loaded=S.model;const h=
 async function aiPhotosLoad(){const o=(await DB.get('aiph'))||{};AI.photos=o;AI.types=(await DB.get('aitype'))||{};AI.sizes=(await DB.get('aisize'))||{};renderAI()}
 const blobToB64=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(b)});
 async function prep(src,max){const img=src instanceof Blob?await blobImg(src):src;const k=Math.min(1,max/Math.max(img.width,img.height)),c=mk(img.width*k,img.height*k),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);return{mime_type:'image/jpeg',data:await blobToB64(await toBlob(c,'image/jpeg',.9))}}
-function markedCanvas(onlyFilled){const b=S.base,k=Math.min(1,1536/Math.max(b.width,b.height)),W=b.width*k,H=b.height*k,c=mk(W,H),x=c.getContext('2d');x.drawImage(b,0,0,W,H);
-  const r=Math.max(10,Math.min(W,H)*.02);S.slots.forEach((s,i)=>{if(onlyFilled&&!AI.photos[s.id])return;const px=s.x*W,py=s.y*H;
+function markedCanvas(onlyFilled){const b=S.base,f=aiFrame(),k=Math.min(1,1536/Math.max(f.w,f.h)),W=f.w*k,H=f.h*k,c=mk(W,H),x=c.getContext('2d');x.drawImage(b,f.x,f.y,f.w,f.h,0,0,W,H);
+  const r=Math.max(10,Math.min(W,H)*.02);S.slots.forEach((s,i)=>{if(onlyFilled&&!AI.photos[s.id])return;const[fx,fy]=fxy(s),px=fx*W,py=fy*H;
     if(AI.photos[s.id]){const R=aiSize(s)*W/2;x.save();x.setLineDash([Math.max(4,R*.16),Math.max(3,R*.1)]);x.lineWidth=Math.max(3,r*.2);x.strokeStyle='rgba(120,90,40,.9)';x.beginPath();x.arc(px,py,R,0,7);x.stroke();x.lineWidth=Math.max(1.5,r*.09);x.strokeStyle='#fff';x.stroke();x.restore()}
     x.beginPath();x.arc(px,py,r,0,7);x.fillStyle='rgba(255,255,255,.92)';x.fill();x.lineWidth=r*.14;x.strokeStyle='#b8925a';x.stroke();
     x.fillStyle='#4a3a22';x.font=`600 ${r*1.15}px Jost,system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(i+1,px,py+r*.06)});return c}
+function aiFrame(){const b=S.base,[a,c]=aspect().split(':').map(Number),r=a/c;let w=b.width,h=b.height;if(w/h>r)w=Math.round(h*r);else h=Math.round(w/r);return{x:Math.round((b.width-w)/2),y:Math.round((b.height-h)/2),w,h}}
+function fxy(s){const f=aiFrame(),b=S.base;return[(s.x*b.width-f.x)/f.w,(s.y*b.height-f.y)/f.h]}
 function aspect(){const b=S.base,r=b.width/b.height,opts=['1:1','2:3','3:2','3:4','4:3','4:5','5:4','9:16','16:9'];let best='1:1',bd=9;for(const o of opts){const[a,c]=o.split(':');const d=Math.abs(Math.log(r/(a/c)));if(d<bd){bd=d;best=o}}return best}
 const OR_ID={'gemini-nano-banana-2.1':'google/gemini-nano-banana-2.1','gemini-3.1-flash-image':'google/gemini-3.1-flash-image','gemini-3-pro-image':'google/gemini-3-pro-image-preview'};
 async function openrouter(key,parts,useAspect=true){const prompt=parts.filter(p=>p.text).map(p=>p.text).join('\n'),refs=parts.filter(p=>p.inline_data).map(p=>({type:'image_url',image_url:{url:'data:'+p.inline_data.mime_type+';base64,'+p.inline_data.data}}));
@@ -626,7 +635,7 @@ async function gemini(parts,useAspect=true){const key=aiKey();if(!key)throw new 
   const d=part.inlineData||part.inline_data,bin=atob(d.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:d.mimeType||d.mime_type||'image/png'})}
 function genPrompt(list){const extra=$('#aiExtra').value.trim();
   return['Image 1 is a close-up photo of an ear with small numbered circular markers. Each following image is an earring product photo assigned to one marker:',
-    ...list.map(([s,n],i)=>`- Image ${i+2} goes on marker ${n}: ${POS_EN[s.id]||('the point marked '+n+' ("'+s.name+'")')}, about ${Math.round(s.x*100)}% from the left and ${Math.round(s.y*100)}% from the top. SIZE: the earring must be exactly as big as the dashed circle drawn around marker ${n} (its longest side about ${Math.round(aiSize(s)*100)}% of the image width), not bigger or smaller. ${wear(s,AI.types[s.id]||'auto')}`),
+    ...list.map(([s,n],i)=>`- Image ${i+2} goes on marker ${n}: ${POS_EN[s.id]||('the point marked '+n+' ("'+s.name+'")')}, about ${Math.round(fxy(s)[0]*100)}% from the left and ${Math.round(fxy(s)[1]*100)}% from the top. SIZE: the earring must be exactly as big as the dashed circle drawn around marker ${n} (its longest side about ${Math.round(aiSize(s)*100)}% of the image width), not bigger or smaller. ${wear(s,AI.types[s.id]||'auto')}`),
     'Task: make the person in image 1 wear ONE earring from each product photo, centered exactly on its numbered marker, as if photographed for real.',
     'Rules:',
     '- Remove every numbered marker and every dashed circle completely and leave clean natural skin there.',
@@ -641,7 +650,7 @@ function genPrompt(list){const extra=$('#aiExtra').value.trim();
     ...(extra?['Extra instruction from the user (in Spanish): "'+extra+'"']:[])].join('\n')}
 function aiSet(t,err){for(const m of [$('#aiMsg'),$('#aiMsg2')]){m.textContent=t;m.classList.toggle('err',!!err)}if(t)hint(t)}
 function aiBusy(on,t){AI.busy=on;document.querySelectorAll('#bGen,#aiEdit button,#bAiFree').forEach(b=>b.disabled=on);if(on)aiSet(t);renderAIStatus()}
-function aiPush(blob){aiMarks=false;AI.hist=AI.hist.slice(0,AI.idx+1);AI.hist.push(blob);if(AI.hist.length>15)AI.hist.shift();AI.idx=AI.hist.length-1;aiSaveHist();renderAI()}
+function aiPush(blob){aiMarks=false;FREE.cache=null;AI.hist=AI.hist.slice(0,AI.idx+1);AI.hist.push(blob);if(AI.hist.length>15)AI.hist.shift();AI.idx=AI.hist.length-1;aiSaveHist();renderAI()}
 async function aiGenerate(){if(AI.busy)return;const list=S.slots.map((s,i)=>[s,i+1]).filter(([s])=>AI.photos[s.id]);
   if(!list.length){aiSet('Primero sube la foto de al menos un aro en alguna posición.',true);return}if(!aiKey()){aiSet('Pega tu clave de la IA abajo para generar.',true);return}
   aiBusy(true,'Creando la foto con Nano Banana… (20 a 60 segundos)');
@@ -652,12 +661,62 @@ async function aiGenerate(){if(AI.busy)return;const list=S.slots.map((s,i)=>[s,i
 async function aiEdit(act,free){if(AI.busy)return;const cur=AI.hist[AI.idx];if(!cur)return;if(!aiKey()){aiSet('Pega tu clave de la IA abajo.',true);return}
   const s=AI.target!=='all'&&S.slots.find(x=>x.id===AI.target),glob=GLOBAL_ACT[act];
   const what=free?'Apply this change requested by the user (written in Spanish): "'+free+'"':ACT[act];
-  const target=glob?'':s?`Edit ONLY the earring at the ${POS_EN[s.id]||('point "'+s.name+'"')}, located around ${Math.round(s.x*100)}% from the left and ${Math.round(s.y*100)}% from the top of the image. `:(free?'':'Apply this to every earring in the photo. ');
+  const target=glob?'':s?`Edit ONLY the earring at the ${POS_EN[s.id]||('point "'+s.name+'"')}, located around ${Math.round(fxy(s)[0]*100)}% from the left and ${Math.round(fxy(s)[1]*100)}% from the top of the image. `:(free?'':'Apply this to every earring in the photo. ');
   const txt=`This is a photo of an ear wearing earrings. ${target}${what}.${s&&AI.photos[s.id]&&act!=='remove'?' The second image is the product photo of that earring: keep its design, shape, metal color and stones identical to it.':' Keep every earring design identical.'} Keep everything else in the photo exactly identical: the ear, skin, hair, the other earrings, framing, crop, lighting and resolution. Photorealistic, same aspect ratio.`;
   aiBusy(true,'Aplicando el cambio… (20 a 60 segundos)');
   try{const parts=[{text:txt},{inline_data:await prep(cur,1536)}];if(s&&AI.photos[s.id]&&act!=='remove')parts.push({text:'Product photo of that earring:'},{inline_data:await prep(AI.photos[s.id],1024)});
     const out=await gemini(parts);aiPush(out);if(free)$('#aiFree').value='';aiSet('Cambio aplicado. Si no te gusta, toca "Deshacer".')}
   catch(e){aiSet(e.message||String(e),true)}finally{aiBusy(false)}}
+/* ---------- Ajuste gratis (local, sin IA) ---------- */
+var FREE={scale:1,dx:0,dy:0,src:null,cache:null,busy:false};
+function freeReset(){FREE.scale=1;FREE.dx=0;FREE.dy=0;FREE.cache=null;const r=$('#fScale');if(r){r.value=1;$('#fScaleO').textContent='100%'}$('#bFreeSave').disabled=true}
+async function freePrepare(){const cur=AI.hist[AI.idx],s=S.slots.find(x=>x.id===AI.target);if(!cur||!s)return null;const ck=AI.idx+':'+s.id;if(FREE.cache&&FREE.cache.k===ck&&FREE.cache.blob===cur)return FREE.cache;
+  const R=await blobImg(cur),W=R.width,H=R.height,rc=mk(W,H),rx=rc.getContext('2d',{willReadFrequently:true});rx.drawImage(R,0,0);
+  const bc=mk(W,H),bx=bc.getContext('2d',{willReadFrequently:true}),fr=aiFrame();bx.drawImage(S.base,fr.x,fr.y,fr.w,fr.h,0,0,W,H);
+  const[fx0,fy0]=fxy(s),cx=fx0*W,cy=fy0*H,rad=aiSize(s)*W*.7+W*.015,z=zone(s),t=AI.types[s.id]||'auto';
+  const down=(z==='lobe'&&t!=='stud')||t==='dangle'?2.6:1.4;
+  let x0=Math.max(0,Math.floor(cx-rad*1.35)),x1=Math.min(W,Math.ceil(cx+rad*1.35)),y0=Math.max(0,Math.floor(cy-rad*1.35)),y1=Math.min(H,Math.ceil(cy+rad*down));
+  const m=Math.round(rad*.5),X0=Math.max(0,x0-m),X1=Math.min(W,x1+m),Y0=Math.max(0,y0-m),Y1=Math.min(H,y1+m),bw=X1-X0,bh=Y1-Y0;
+  const S2=Math.round(W*.025);const Rd=rx.getImageData(X0,Y0,bw,bh).data;
+  const BX0=Math.max(0,X0-S2),BY0=Math.max(0,Y0-S2),Bw=Math.min(W,X1+S2)-BX0,Bh=Math.min(H,Y1+S2)-BY0,Bd=bx.getImageData(BX0,BY0,Bw,Bh).data;
+  const ring=(x,y)=>x<x0-X0||x>=x1-X0||y<y0-Y0||y>=y1-Y0;
+  // alinear: buscar el desplazamiento de la foto original que mejor coincide en el anillo
+  let best=[0,0],bs=1e18;const st=Math.max(1,Math.round(S2/8));
+  const score=(ox,oy)=>{let sum=0;for(let y=0;y<bh;y+=3)for(let x=0;x<bw;x+=3){if(!ring(x,y))continue;const bxp=x+X0+ox-BX0,byp=y+Y0+oy-BY0;if(bxp<0||byp<0||bxp>=Bw||byp>=Bh){sum+=60;continue}
+      const i=(y*bw+x)*4,j=(byp*Bw+bxp)*4;sum+=Math.abs(Rd[i]-Bd[j])+Math.abs(Rd[i+1]-Bd[j+1])+Math.abs(Rd[i+2]-Bd[j+2])}return sum};
+  for(let oy=-S2;oy<=S2;oy+=st)for(let ox=-S2;ox<=S2;ox+=st){const v=score(ox,oy);if(v<bs){bs=v;best=[ox,oy]}}
+  const c0=best.slice();for(let oy=c0[1]-st;oy<=c0[1]+st;oy++)for(let ox=c0[0]-st;ox<=c0[0]+st;ox++){const v=score(ox,oy);if(v<bs){bs=v;best=[ox,oy]}}
+  const Bs=new Float32Array(bw*bh*3);for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){let bxp=Math.min(Bw-1,Math.max(0,x+X0+best[0]-BX0)),byp=Math.min(Bh-1,Math.max(0,y+Y0+best[1]-BY0));const j=(byp*Bw+bxp)*4,k=(y*bw+x)*3;Bs[k]=Bd[j];Bs[k+1]=Bd[j+1];Bs[k+2]=Bd[j+2]}
+  // igualar color de la original al resultado (en el anillo)
+  const mr=[0,0,0],mb=[0,0,0],vr=[0,0,0],vb=[0,0,0];let n=0;for(let y=0;y<bh;y+=2)for(let x=0;x<bw;x+=2){if(!ring(x,y))continue;n++;const i=(y*bw+x)*4,k=(y*bw+x)*3;for(let c=0;c<3;c++){mr[c]+=Rd[i+c];mb[c]+=Bs[k+c];vr[c]+=Rd[i+c]**2;vb[c]+=Bs[k+c]**2}}
+  const ga=[0,0,0],gb=[0,0,0];for(let c=0;c<3;c++){mr[c]/=n;mb[c]/=n;const sr=Math.sqrt(Math.max(1,vr[c]/n-mr[c]**2)),sb=Math.sqrt(Math.max(1,vb[c]/n-mb[c]**2));ga[c]=clamp(sr/sb,.6,1.6);gb[c]=mr[c]-ga[c]*mb[c]}
+  for(let k=0;k<Bs.length;k+=3)for(let c=0;c<3;c++)Bs[k+c]=clamp(Bs[k+c]*ga[c]+gb[c],0,255);
+  // máscara del aro = donde el resultado difiere de la oreja original, dentro de la zona
+  let mask=new Float32Array(bw*bh);for(let y=y0-Y0;y<y1-Y0;y++)for(let x=x0-X0;x<x1-X0;x++){const i=(y*bw+x)*4,k=(y*bw+x)*3;const d=Math.max(Math.abs(Rd[i]-Bs[k]),Math.abs(Rd[i+1]-Bs[k+1]),Math.abs(Rd[i+2]-Bs[k+2]));mask[y*bw+x]=clamp((d-14)/18,0,1)}
+  const blur=(a,r)=>{const o=new Float32Array(a.length),tmp=new Float32Array(a.length);for(let y=0;y<bh;y++){let acc=0;for(let x=-r;x<bw+r;x++){if(x+r<bw)acc+=a[y*bw+Math.min(bw-1,x+r)];if(x-r-1>=0)acc-=a[y*bw+x-r-1];if(x>=0&&x<bw)tmp[y*bw+x]=acc/(2*r+1)}}
+    for(let x=0;x<bw;x++){let acc=0;for(let y=-r;y<bh+r;y++){if(y+r<bh)acc+=tmp[Math.min(bh-1,y+r)*bw+x];if(y-r-1>=0)acc-=tmp[(y-r-1)*bw+x];if(y>=0&&y<bh)o[y*bw+x]=acc/(2*r+1)}}return o};
+  // quitar puntitos sueltos y cerrar huecos
+  let a=blur(mask,2);for(let i=0;i<a.length;i++)a[i]=a[i]>.3?1:0;a=blur(a,3);for(let i=0;i<a.length;i++)a[i]=a[i]>.12?1:0;
+  // quedarse con las manchas grandes
+  const lab=new Int32Array(a.length),sizes=[0];let L=0;for(let i=0;i<a.length;i++){if(!a[i]||lab[i])continue;L++;let q=[i],c=0;lab[i]=L;while(q.length){const p=q.pop();c++;const x=p%bw,y=(p/bw)|0;for(const[nx,ny]of[[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){if(nx<0||ny<0||nx>=bw||ny>=bh)continue;const np=ny*bw+nx;if(a[np]&&!lab[np]){lab[np]=L;q.push(np)}}}sizes.push(c)}
+  const near=new Float32Array(L+1).fill(1e9),acx=cx-X0,acy=cy-Y0;for(let i=0;i<a.length;i++){if(!a[i])continue;const x=i%bw,y=(i/bw)|0,dy=y-acy,dd=Math.hypot(x-acx,dy>0?dy/(down*.8):dy);if(dd<near[lab[i]])near[lab[i]]=dd}
+  const big=Math.max(...sizes),minA=Math.max(30,big*.04);for(let i=0;i<a.length;i++)if(a[i]&&(sizes[lab[i]]<minA||near[lab[i]]>rad*.75))a[i]=0;
+  const area=a.reduce((x,y)=>x+y,0);if(area<20)return null;
+  const soft=blur(a,2);
+  // capa del aro (con su sombra) y foto limpia
+  const ear=mk(bw,bh),ex=ear.getContext('2d'),eI=ex.createImageData(bw,bh);const clean=mk(bw,bh),cx2=clean.getContext('2d'),cI=cx2.createImageData(bw,bh);
+  const holeA=blur(a.map((v,i)=>v),4);
+  for(let p=0;p<bw*bh;p++){const i=p*4,k=p*3;eI.data[i]=Rd[i];eI.data[i+1]=Rd[i+1];eI.data[i+2]=Rd[i+2];eI.data[i+3]=Math.round(soft[p]*255);
+    const h=Math.min(1,holeA[p]*1.6);for(let c=0;c<3;c++)cI.data[i+c]=Math.round(Rd[i+c]*(1-h)+Bs[k+c]*h);cI.data[i+3]=255}
+  ex.putImageData(eI,0,0);cx2.putImageData(cI,0,0);
+  FREE.cache={k:ck,blob:cur,R,rc,ear,clean,X0,Y0,bw,bh,ax:cx,ay:cy,W,H,area,box:bw*bh};return FREE.cache}
+async function freeRender(){if(FREE.busy)return;FREE.busy=true;try{const c=await freePrepare();if(!c){aiSet('No pude separar ese aro de la foto. Prueba con otro, o usa los botones con IA.',true);return null}
+  const out=mk(c.W,c.H),o=out.getContext('2d');o.drawImage(c.rc,0,0);o.drawImage(c.clean,c.X0,c.Y0);
+  const u=c.W/100;o.save();o.translate(c.ax+FREE.dx*u,c.ay+FREE.dy*u);o.scale(FREE.scale,FREE.scale);o.translate(-c.ax,-c.ay);o.imageSmoothingQuality='high';o.drawImage(c.ear,c.X0,c.Y0);o.restore();
+  const blob=await toBlob(out,'image/jpeg',.94);const v=$('#aiView');if(aiViewUrl)URL.revokeObjectURL(aiViewUrl);aiViewUrl=URL.createObjectURL(blob);v.src=aiViewUrl;aiViewKey='free';FREE.out=blob;
+  $('#bFreeSave').disabled=FREE.scale===1&&!FREE.dx&&!FREE.dy;return blob}finally{FREE.busy=false;if(FREE.again){FREE.again=false;freeRender()}}}
+function freeChange(){if(AI.target==='all'){aiSet('Para el ajuste gratis, primero elige un aro arriba (por ejemplo "1 · Hélix").',true);return}if(FREE.busy){FREE.again=true;return}freeRender()}
+
 var aiMarks=false,aiViewUrl=null,aiViewKey=null;
 function renderAIStatus(){$('#bAiUndo').disabled=AI.busy||AI.idx<=0;$('#bAiRedo').disabled=AI.busy||AI.idx>=AI.hist.length-1}
 function renderAIView(){const ai=S.mode==='ai'&&!S.editPos,v=$('#aiView');stage.hidden=ai;v.hidden=!ai;if(!ai||!S.base)return;
@@ -679,11 +738,11 @@ function renderAI(){if(!$('#aiRows'))return;document.body.dataset.mode=S.mode;$(
     r.append(bx);rows.append(r)});
   $('#bGen').textContent=AI.hist.length?'Generar de nuevo desde cero':'Generar foto realista';
   const has=AI.hist.length>0;$('#aiEdit').hidden=!has;
-  if(has){const t=$('#aiTargets');t.innerHTML='';const add=(id,label)=>{const b=document.createElement('button');b.className='sm'+(AI.target===id?' on':'');b.textContent=label;b.onclick=()=>{AI.target=id;renderAI()};t.append(b)};
+  if(has){const t=$('#aiTargets');t.innerHTML='';const add=(id,label)=>{const b=document.createElement('button');b.className='sm'+(AI.target===id?' on':'');b.textContent=label;b.onclick=()=>{AI.target=id;freeReset();aiViewKey=null;renderAI()};t.append(b)};
     add('all','Todos');S.slots.forEach((s,i)=>{if(AI.photos[s.id])add(s.id,(i+1)+' · '+s.name)});
     $('#aiEdit').querySelector('[data-a=remove]').disabled=AI.busy||AI.target==='all';
     $('#aiCost').textContent='Cada cambio crea una foto nueva y cuesta lo mismo que generar ('+(aiCostTxt()||'≈ US$0,034')+').';
-    const h=$('#aiHist');h.innerHTML='';AI.hist.forEach((b,i)=>{const im=document.createElement('img');im.src=URL.createObjectURL(b);im.onload=()=>setTimeout(()=>URL.revokeObjectURL(im.src),1000);im.alt='Versión '+(i+1);im.className=i===AI.idx?'on':'';im.onclick=()=>{AI.idx=i;aiMarks=false;aiSaveHist();renderAI()};h.append(im)});
+    const h=$('#aiHist');h.innerHTML='';AI.hist.forEach((b,i)=>{const im=document.createElement('img');im.src=URL.createObjectURL(b);im.onload=()=>setTimeout(()=>URL.revokeObjectURL(im.src),1000);im.alt='Versión '+(i+1);im.className=i===AI.idx?'on':'';im.onclick=()=>{AI.idx=i;aiMarks=false;freeReset();aiSaveHist();renderAI()};h.append(im)});
     $('#bAiMarks').classList.toggle('on',aiMarks)}
   renderAIStatus();renderAIView()}
 $('#mAI').onclick=()=>{S.mode='ai';DB.set('mode','ai');refresh()};$('#mMan').onclick=()=>{S.mode='man';DB.set('mode','man');refresh()};
@@ -693,7 +752,11 @@ $('#fAi').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||
 $('#bGen').onclick=aiGenerate;
 $('#aiEdit').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>aiEdit(b.dataset.a));
 $('#bAiFree').onclick=()=>{const t=$('#aiFree').value.trim();if(t)aiEdit(null,t)};$('#aiFree').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#bAiFree').click()}};
-$('#bAiUndo').onclick=()=>{if(AI.idx>0){AI.idx--;aiMarks=false;aiSaveHist();renderAI()}};$('#bAiRedo').onclick=()=>{if(AI.idx<AI.hist.length-1){AI.idx++;aiMarks=false;aiSaveHist();renderAI()}};
+$('#bAiUndo').onclick=()=>{if(AI.idx>0){AI.idx--;freeReset();aiMarks=false;aiSaveHist();renderAI()}};$('#bAiRedo').onclick=()=>{if(AI.idx<AI.hist.length-1){AI.idx++;freeReset();aiMarks=false;aiSaveHist();renderAI()}};
+$('#fScale').oninput=e=>{FREE.scale=+e.target.value;$('#fScaleO').textContent=Math.round(FREE.scale*100)+'%';freeChange()};
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const d=b.dataset.f,st=.4;if(d==='l')FREE.dx-=st;if(d==='r')FREE.dx+=st;if(d==='u')FREE.dy-=st;if(d==='d')FREE.dy+=st;freeChange()});
+$('#bFreeReset').onclick=()=>{freeReset();aiViewKey=null;renderAIView()};
+$('#bFreeSave').onclick=async()=>{const b=await freeRender();if(!b)return;freeReset();aiPush(b);aiSet('Ajuste guardado como nueva versión (gratis).')};
 $('#bAiMarks').onclick=()=>{aiMarks=!aiMarks;renderAI()};
 $('#bAiSave').onclick=async()=>{const b=AI.hist[AI.idx];if(!b)return;const name='eclips-ia-'+new Date().toLocaleDateString('es-CL').replace(/\D/g,'-')+(b.type.includes('png')?'.png':'.jpg');
   if(dl){try{await dl.save({filename:name,data:b});return}catch(e){if(e&&e.code==='declined')return}}
